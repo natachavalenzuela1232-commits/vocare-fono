@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vocare · Consultorio Fonoaudiológico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  :root {
+    --bg: #F4F2EA; --surface: #FFFFFF; --surface-2: #FBFAF6;
+    --ink: #22312D; --ink-soft: #5C6A64;
+    --primary: #1F6F64; --primary-dark: #123F39; --primary-tint: #E4EFEC;
+    --accent: #D98C4A; --accent-tint: #FBEBD9;
+    --lavender: #8D79A6; --lavender-tint: #EFEAF4;
+    --rose: #C2634F; --rose-tint: #F6E5E0;
+    --line: #E1DCCC; --shadow: 0 1px 2px rgba(34,49,45,0.04), 0 4px 16px rgba(34,49,45,0.06);
+  }
+  * { box-sizing: border-box; }
+  html, body, #root { margin:0; padding:0; height:100%; background:var(--bg); }
+  body { font-family:'Manrope',sans-serif; color:var(--ink); }
+  button { font-family: inherit; cursor: pointer; }
+  input, select, textarea { font-family: inherit; }
+  ::placeholder { color: var(--ink-soft); opacity: 0.6; }
+  .navbtn { display:flex; align-items:center; gap:10px; width:100%; padding:11px 14px; border-radius:10px; border:none; background:transparent; color:var(--ink-soft); font-size:14px; font-weight:600; text-align:left; }
+  .navbtn:hover { background: var(--surface-2); color: var(--ink); }
+  .navbtn.active { background: var(--primary); color: white; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+  .field { width:100%; padding:9px 12px; border-radius:9px; border:1px solid var(--line); background:var(--surface-2); font-size:14px; color:var(--ink); }
+  .field:focus { outline:2px solid var(--primary); outline-offset:1px; }
+  .btn-primary { background:var(--primary); color:white; border:none; padding:9px 16px; border-radius:9px; font-weight:700; font-size:13.5px; display:flex; align-items:center; gap:6px; justify-content:center; }
+  .btn-primary:hover { background:var(--primary-dark); }
+  .btn-primary:disabled { opacity:0.6; }
+  .btn-ghost { background:transparent; border:1px solid var(--line); color:var(--ink-soft); padding:8px 10px; border-radius:9px; }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--rose); border-color: var(--rose); }
+  .tag { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; letter-spacing:.02em; }
+  .waveform span { display:inline-block; width:3px; background:var(--accent); border-radius:2px; margin-right:2px; animation: wv 1.2s ease-in-out infinite; }
+  .waveform span:nth-child(1){height:8px;animation-delay:0s}
+  .waveform span:nth-child(2){height:16px;animation-delay:.15s}
+  .waveform span:nth-child(3){height:11px;animation-delay:.3s}
+  .waveform span:nth-child(4){height:18px;animation-delay:.45s}
+  .waveform span:nth-child(5){height:7px;animation-delay:.6s}
+  @keyframes wv { 0%,100% { transform: scaleY(0.55); opacity:.75; } 50% { transform: scaleY(1); opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { .waveform span { animation: none; } }
+  @media (max-width: 760px) {
+    .app-shell { flex-direction: column; }
+    .sidebar { width:100% !important; flex-direction:row !important; overflow-x:auto; border-right:none !important; border-bottom:1px solid var(--line); padding:12px !important; }
+    .sidebar nav { flex-direction:row !important; }
+    .sidebar .tip { display:none; }
+    main { padding:18px !important; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+// ====== CONFIGURÁ ACÁ TUS DATOS DE SUPABASE ======
+const SUPABASE_URL = "https://pobdplogyenektvohxii.supabase.co";
+const SUPABASE_KEY = "sb_publishable_cIk6EZdl7N_G5MCgF7basg_DRS-OZ-s";
+// ===================================================
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const fmtDate = (iso) => { if (!iso) return ""; const [y,m,d] = iso.split("-"); return `${d}/${m}/${y}`; };
+
+const CATS = { "Articulación":"var(--primary)", "Lenguaje":"var(--accent)", "Deglución":"var(--lavender)" };
+const CAT_TINT = { "Articulación":"var(--primary-tint)", "Lenguaje":"var(--accent-tint)", "Deglución":"var(--lavender-tint)" };
+
+function Icon({ children }) { return <span style={{fontSize:15, lineHeight:1}}>{children}</span>; }
+
+// ---------------- LOGIN ----------------
+function Login({ onLogged }) {
+  const [mode, setMode] = useState("signin"); // signin | signup
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  const submit = async () => {
+    setMsg(""); setLoading(true);
+    try {
+      if (mode === "signin") {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        onLogged();
+      } else {
+        const { error } = await supabase.auth.signUp({ email, password });
+        if (error) throw error;
+        setMsg("¡Cuenta creada! Si te pide confirmación, revisá tu email. Si no, ya podés iniciar sesión.");
+        setMode("signin");
+      }
+    } catch (e) {
+      setMsg(e.message || "Ocurrió un error, probá de nuevo.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{ minHeight:"100vh", display:"flex", alignItems:"center", justifyContent:"center", background:"var(--bg)", padding:20 }}>
+      <div className="card" style={{ width:"100%", maxWidth:380, padding:32 }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:26, justifyContent:"center" }}>
+          <div className="waveform" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          <div style={{ fontFamily:"'Fraunces',serif", fontWeight:600, fontSize:22, color:"var(--primary-dark)" }}>Vocare</div>
+        </div>
+        <div style={{ fontSize:13, color:"var(--ink-soft)", textAlign:"center", marginBottom:22 }}>
+          {mode==="signin" ? "Iniciá sesión en tu consultorio" : "Creá tu cuenta profesional"}
+        </div>
+        <div style={{ marginBottom:12 }}>
+          <label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Email</label>
+          <input className="field" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu@email.com" />
+        </div>
+        <div style={{ marginBottom:18 }}>
+          <label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Contraseña</label>
+          <input className="field" type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="••••••••" onKeyDown={e=>e.key==="Enter" && submit()} />
+        </div>
+        {msg && <div style={{ fontSize:12.5, color:"var(--rose)", marginBottom:14, lineHeight:1.4 }}>{msg}</div>}
+        <button className="btn-primary" style={{ width:"100%", padding:12 }} onClick={submit} disabled={loading || !email || !password}>
+          {loading ? "Un momento…" : mode==="signin" ? "Iniciar sesión" : "Crear cuenta"}
+        </button>
+        <div style={{ textAlign:"center", marginTop:16, fontSize:13 }}>
+          {mode==="signin" ? (
+            <span style={{ color:"var(--ink-soft)" }}>¿No tenés cuenta? <a href="#" onClick={e=>{e.preventDefault(); setMode("signup"); setMsg("");}} style={{ color:"var(--primary)", fontWeight:700 }}>Creá una</a></span>
+          ) : (
+            <span style={{ color:"var(--ink-soft)" }}>¿Ya tenés cuenta? <a href="#" onClick={e=>{e.preventDefault(); setMode("signin"); setMsg("");}} style={{ color:"var(--primary)", fontWeight:700 }}>Iniciá sesión</a></span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- APP PRINCIPAL ----------------
+function App() {
+  const [session, setSession] = useState(undefined); // undefined = cargando, null = sin sesión
+  const [tab, setTab] = useState("turnos");
+
+  const [turnos, setTurnos] = useState([]);
+  const [pacientes, setPacientes] = useState([]);
+  const [ejercicios, setEjercicios] = useState([]);
+  const [notas, setNotas] = useState([]);
+  const [facturas, setFacturas] = useState([]);
+  const [loadingData, setLoadingData] = useState(true);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  const loadAll = async () => {
+    setLoadingData(true);
+    const [t, p, e, n, f] = await Promise.all([
+      supabase.from("turnos").select("*").order("fecha").order("hora"),
+      supabase.from("pacientes").select("*, progreso(*)").order("created_at"),
+      supabase.from("ejercicios").select("*").order("created_at"),
+      supabase.from("notas").select("*").order("fecha", { ascending:false }),
+      supabase.from("facturas").select("*").order("fecha", { ascending:false }),
+    ]);
+    setTurnos(t.data || []);
+    setPacientes((p.data || []).map(pa => ({ ...pa, progreso: (pa.progreso||[]).sort((a,b)=>b.fecha.localeCompare(a.fecha)) })));
+    setEjercicios(e.data || []);
+    setNotas(n.data || []);
+    setFacturas(f.data || []);
+    setLoadingData(false);
+  };
+
+  useEffect(() => { if (session) loadAll(); }, [session]);
+
+  if (session === undefined) {
+    return <div style={{ minHeight:"100vh", display:"flex", alignItems:"center", justifyContent:"center", color:"var(--ink-soft)" }}>Cargando…</div>;
+  }
+  if (!session) {
+    return <Login onLogged={() => {}} />;
+  }
+
+  const userId = session.user.id;
+  const logout = async () => { await supabase.auth.signOut(); };
+
+  const NAV = [
+    { id: "turnos", label: "Turnos", icon: "📅" },
+    { id: "pacientes", label: "Pacientes", icon: "👥" },
+    { id: "ejercicios", label: "Ejercicios", icon: "📚" },
+    { id: "notas", label: "Notas", icon: "📝" },
+    { id: "facturacion", label: "Facturación", icon: "🧾" },
+  ];
+
+  return (
+    <div className="app-shell" style={{ display:"flex", minHeight:"100vh" }}>
+      <aside className="sidebar" style={{ width:232, flexShrink:0, borderRight:"1px solid var(--line)", padding:"22px 14px", display:"flex", flexDirection:"column", gap:18 }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10, padding:"0 8px 14px", borderBottom:"1px solid var(--line)", marginBottom:4 }}>
+          <div className="waveform" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          <div>
+            <div style={{ fontFamily:"'Fraunces',serif", fontWeight:600, fontSize:17, lineHeight:1.1, color:"var(--primary-dark)" }}>Vocare</div>
+            <div style={{ fontSize:10.5, color:"var(--ink-soft)", fontWeight:600, letterSpacing:".03em" }}>CONSULTORIO FONOAUDIOLÓGICO</div>
+          </div>
+        </div>
+        <nav style={{ display:"flex", flexDirection:"column", gap:4 }}>
+          {NAV.map(n => (
+            <button key={n.id} className={`navbtn ${tab===n.id?"active":""}`} onClick={()=>setTab(n.id)}>
+              <Icon>{n.icon}</Icon>{n.label}
+            </button>
+          ))}
+        </nav>
+        <div style={{ marginTop:"auto", display:"flex", flexDirection:"column", gap:10 }}>
+          <div className="tip" style={{ padding:12, borderRadius:12, background:"var(--primary-tint)", fontSize:11.5, color:"var(--primary-dark)", lineHeight:1.5, wordBreak:"break-all" }}>
+            {session.user.email}
+          </div>
+          <button className="btn-ghost" onClick={logout}>Cerrar sesión</button>
+        </div>
+      </aside>
+      <main style={{ flex:1, padding:"28px 36px", maxWidth:980 }}>
+        {loadingData ? <div style={{ color:"var(--ink-soft)" }}>Cargando datos…</div> : (
+          <React.Fragment>
+            {tab==="turnos" && <Turnos turnos={turnos} pacientes={pacientes} userId={userId} reload={loadAll} />}
+            {tab==="pacientes" && <Pacientes pacientes={pacientes} userId={userId} reload={loadAll} />}
+            {tab==="ejercicios" && <Ejercicios ejercicios={ejercicios} userId={userId} reload={loadAll} />}
+            {tab==="notas" && <Notas notas={notas} pacientes={pacientes} userId={userId} reload={loadAll} />}
+            {tab==="facturacion" && <Facturacion facturas={facturas} pacientes={pacientes} userId={userId} reload={loadAll} />}
+          </React.Fragment>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function SectionHeader({ eyebrow, title, action }) {
+  return (
+    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end", marginBottom:22, flexWrap:"wrap", gap:10 }}>
+      <div>
+        <div style={{ fontSize:11.5, fontWeight:700, color:"var(--accent)", letterSpacing:".06em", marginBottom:4 }}>{eyebrow}</div>
+        <h1 style={{ fontFamily:"'Fraunces',serif", fontWeight:600, fontSize:27, margin:0, color:"var(--primary-dark)" }}>{title}</h1>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+// ---------------- Turnos ----------------
+function Turnos({ turnos, pacientes, userId, reload }) {
+  const [form, setForm] = useState({ paciente:"", fecha:todayISO(), hora:"" });
+  const [open, setOpen] = useState(false);
+  const add = async () => {
+    if (!form.paciente || !form.hora) return;
+    await supabase.from("turnos").insert({ ...form, user_id:userId, recordatorio:true });
+    setForm({ paciente:"", fecha:todayISO(), hora:"" }); setOpen(false); reload();
+  };
+  const toggleRec = async (t) => { await supabase.from("turnos").update({ recordatorio: !t.recordatorio }).eq("id", t.id); reload(); };
+  const del = async (id) => { await supabase.from("turnos").delete().eq("id", id); reload(); };
+  const ordenados = [...turnos].sort((a,b) => (a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+  return (
+    <div>
+      <SectionHeader eyebrow="Agenda" title="Turnos y recordatorios" action={<button className="btn-primary" onClick={()=>setOpen(!open)}><Icon>➕</Icon> Nuevo turno</button>} />
+      {open && (
+        <div className="card" style={{ padding:16, marginBottom:18, display:"flex", gap:10, alignItems:"flex-end", flexWrap:"wrap" }}>
+          <div style={{ flex:"1 1 200px" }}>
+            <label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Paciente</label>
+            <select className="field" value={form.paciente} onChange={e=>setForm({...form, paciente:e.target.value})}>
+              <option value="">Elegir paciente…</option>
+              {pacientes.map(p => <option key={p.id} value={p.nombre}>{p.nombre}</option>)}
+            </select>
+          </div>
+          <div><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Fecha</label><input type="date" className="field" value={form.fecha} onChange={e=>setForm({...form, fecha:e.target.value})} /></div>
+          <div><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Hora</label><input type="time" className="field" value={form.hora} onChange={e=>setForm({...form, hora:e.target.value})} /></div>
+          <button className="btn-primary" onClick={add}>Guardar</button>
+        </div>
+      )}
+      <div className="card" style={{ overflow:"hidden" }}>
+        {ordenados.length===0 && <div style={{ padding:24, color:"var(--ink-soft)", fontSize:14 }}>Todavía no hay turnos cargados.</div>}
+        {ordenados.map((t,i) => (
+          <div key={t.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 18px", borderTop: i?"1px solid var(--line)":"none", flexWrap:"wrap" }}>
+            <div style={{ width:62, textAlign:"center" }}>
+              <div style={{ fontSize:17, fontWeight:800, color:"var(--primary-dark)" }}>{t.hora}</div>
+              <div style={{ fontSize:11, color:"var(--ink-soft)" }}>{fmtDate(t.fecha)}</div>
+            </div>
+            <div style={{ width:1, alignSelf:"stretch", background:"var(--line)" }} />
+            <div style={{ flex:1, fontWeight:600 }}>{t.paciente}</div>
+            <button onClick={()=>toggleRec(t)} className="btn-ghost" style={{ display:"flex", alignItems:"center", gap:6, borderColor: t.recordatorio?"var(--primary)":"var(--line)", color: t.recordatorio?"var(--primary)":"var(--ink-soft)" }}>
+              <Icon>🔔</Icon> {t.recordatorio?"Recordatorio activo":"Sin recordatorio"}
+            </button>
+            <button className="btn-ghost" onClick={()=>del(t.id)}><Icon>🗑</Icon></button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Pacientes ----------------
+function Pacientes({ pacientes, userId, reload }) {
+  const [sel, setSel] = useState(null);
+  const [form, setForm] = useState({ nombre:"", edad:"", motivo:"" });
+  const [openNew, setOpenNew] = useState(false);
+  const [notaProgreso, setNotaProgreso] = useState("");
+  useEffect(() => { if (!sel && pacientes.length) setSel(pacientes[0].id); }, [pacientes]);
+  const activo = pacientes.find(p => p.id===sel);
+  const addPaciente = async () => {
+    if (!form.nombre) return;
+    const { data } = await supabase.from("pacientes").insert({ ...form, user_id:userId }).select().single();
+    setForm({nombre:"",edad:"",motivo:""}); setOpenNew(false); await reload();
+    if (data) setSel(data.id);
+  };
+  const addProgreso = async () => {
+    if (!notaProgreso.trim() || !activo) return;
+    await supabase.from("progreso").insert({ paciente_id:activo.id, user_id:userId, fecha:todayISO(), nota:notaProgreso });
+    setNotaProgreso(""); reload();
+  };
+  return (
+    <div>
+      <SectionHeader eyebrow="Historia clínica" title="Pacientes y progreso" action={<button className="btn-primary" onClick={()=>setOpenNew(!openNew)}><Icon>➕</Icon> Nuevo paciente</button>} />
+      {openNew && (
+        <div className="card" style={{ padding:16, marginBottom:18, display:"flex", gap:10, flexWrap:"wrap", alignItems:"flex-end" }}>
+          <div style={{ flex:"1 1 180px" }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Nombre</label><input className="field" value={form.nombre} onChange={e=>setForm({...form, nombre:e.target.value})} placeholder="Nombre y apellido" /></div>
+          <div style={{ width:90 }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Edad</label><input className="field" value={form.edad} onChange={e=>setForm({...form, edad:e.target.value})} /></div>
+          <div style={{ flex:"1 1 220px" }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Motivo de consulta</label><input className="field" value={form.motivo} onChange={e=>setForm({...form, motivo:e.target.value})} /></div>
+          <button className="btn-primary" onClick={addPaciente}>Guardar</button>
+        </div>
+      )}
+      <div style={{ display:"flex", gap:18, flexWrap:"wrap" }}>
+        <div className="card" style={{ width:240, flexShrink:0, overflow:"hidden" }}>
+          {pacientes.map((p,i) => (
+            <button key={p.id} onClick={()=>setSel(p.id)} style={{ display:"block", width:"100%", textAlign:"left", padding:"12px 14px", background: sel===p.id?"var(--primary-tint)":"transparent", border:"none", borderTop: i?"1px solid var(--line)":"none" }}>
+              <div style={{ fontWeight:700, fontSize:13.5, color: sel===p.id?"var(--primary-dark)":"var(--ink)" }}>{p.nombre}</div>
+              <div style={{ fontSize:11.5, color:"var(--ink-soft)" }}>{p.edad?`${p.edad} años · `:""}{p.motivo}</div>
+            </button>
+          ))}
+        </div>
+        <div className="card" style={{ flex:1, minWidth:280, padding:20 }}>
+          {!activo ? <div style={{ color:"var(--ink-soft)" }}>Elegí un paciente para ver su evolución.</div> : (
+            <React.Fragment>
+              <div style={{ fontFamily:"'Fraunces',serif", fontSize:20, fontWeight:600, color:"var(--primary-dark)" }}>{activo.nombre}</div>
+              <div style={{ fontSize:13, color:"var(--ink-soft)", marginBottom:16 }}>{activo.edad?`${activo.edad} años · `:""}{activo.motivo}</div>
+              <div style={{ display:"flex", gap:8, marginBottom:18 }}>
+                <input className="field" placeholder="Agregar avance de esta sesión…" value={notaProgreso} onChange={e=>setNotaProgreso(e.target.value)} onKeyDown={e=>e.key==="Enter" && addProgreso()} />
+                <button className="btn-primary" onClick={addProgreso}>Registrar</button>
+              </div>
+              <div style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)", marginBottom:10, letterSpacing:".03em" }}>LÍNEA DE TIEMPO</div>
+              {(activo.progreso||[]).length===0 && <div style={{ color:"var(--ink-soft)", fontSize:13.5 }}>Todavía no hay avances registrados.</div>}
+              {(activo.progreso||[]).map((n,i) => (
+                <div key={n.id} style={{ display:"flex", gap:12, paddingBottom:16 }}>
+                  <div style={{ display:"flex", flexDirection:"column", alignItems:"center" }}>
+                    <div style={{ width:9, height:9, borderRadius:"50%", background:"var(--accent)", marginTop:4 }} />
+                    {i < activo.progreso.length-1 && <div style={{ width:1, flex:1, background:"var(--line)" }} />}
+                  </div>
+                  <div><div style={{ fontSize:11, color:"var(--ink-soft)", fontWeight:700 }}>{fmtDate(n.fecha)}</div><div style={{ fontSize:14 }}>{n.nota}</div></div>
+                </div>
+              ))}
+            </React.Fragment>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Ejercicios ----------------
+function Ejercicios({ ejercicios, userId, reload }) {
+  const [filtro, setFiltro] = useState("Todas");
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ nombre:"", categoria:"Articulación", dificultad:"Básico" });
+  const add = async () => {
+    if (!form.nombre) return;
+    await supabase.from("ejercicios").insert({ ...form, user_id:userId });
+    setForm({nombre:"",categoria:"Articulación",dificultad:"Básico"}); setOpen(false); reload();
+  };
+  const del = async (id) => { await supabase.from("ejercicios").delete().eq("id", id); reload(); };
+  const filtrados = ejercicios.filter(e => (filtro==="Todas" || e.categoria===filtro) && e.nombre.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div>
+      <SectionHeader eyebrow="Recursos clínicos" title="Banco de ejercicios" action={<button className="btn-primary" onClick={()=>setOpen(!open)}><Icon>➕</Icon> Nuevo ejercicio</button>} />
+      <div style={{ display:"flex", gap:10, marginBottom:16, flexWrap:"wrap" }}>
+        <div style={{ flex:"1 1 220px" }}><input className="field" placeholder="Buscar ejercicio…" value={q} onChange={e=>setQ(e.target.value)} /></div>
+        {["Todas","Articulación","Lenguaje","Deglución"].map(c => (
+          <button key={c} onClick={()=>setFiltro(c)} className="btn-ghost" style={{ borderColor: filtro===c?"var(--primary)":"var(--line)", color: filtro===c?"var(--primary)":"var(--ink-soft)", fontWeight:700, fontSize:12.5 }}>{c}</button>
+        ))}
+      </div>
+      {open && (
+        <div className="card" style={{ padding:16, marginBottom:18, display:"flex", gap:10, flexWrap:"wrap", alignItems:"flex-end" }}>
+          <div style={{ flex:"1 1 260px" }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Ejercicio</label><input className="field" value={form.nombre} onChange={e=>setForm({...form, nombre:e.target.value})} /></div>
+          <div><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Categoría</label><select className="field" value={form.categoria} onChange={e=>setForm({...form, categoria:e.target.value})}><option>Articulación</option><option>Lenguaje</option><option>Deglución</option></select></div>
+          <div><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Dificultad</label><select className="field" value={form.dificultad} onChange={e=>setForm({...form, dificultad:e.target.value})}><option>Básico</option><option>Intermedio</option><option>Avanzado</option></select></div>
+          <button className="btn-primary" onClick={add}>Guardar</button>
+        </div>
+      )}
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(240px,1fr))", gap:12 }}>
+        {filtrados.map(e => (
+          <div key={e.id} className="card" style={{ padding:16 }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
+              <span className="tag" style={{ background: CAT_TINT[e.categoria], color: CATS[e.categoria] }}>{e.categoria}</span>
+              <button className="btn-ghost" style={{ padding:5 }} onClick={()=>del(e.id)}><Icon>🗑</Icon></button>
+            </div>
+            <div style={{ fontWeight:700, fontSize:14.5, margin:"10px 0 4px" }}>{e.nombre}</div>
+            <div style={{ fontSize:12, color:"var(--ink-soft)" }}>Dificultad: {e.dificultad}</div>
+          </div>
+        ))}
+        {filtrados.length===0 && <div style={{ color:"var(--ink-soft)", fontSize:14 }}>No se encontraron ejercicios. Agregá el primero con "Nuevo ejercicio".</div>}
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Notas ----------------
+function Notas({ notas, pacientes, userId, reload }) {
+  const [open, setOpen] = useState(false);
+  const blank = { paciente:"", fecha:todayISO(), objetivo:"", actividades:"", observaciones:"", proxima:"" };
+  const [form, setForm] = useState(blank);
+  const add = async () => {
+    if (!form.paciente) return;
+    await supabase.from("notas").insert({ ...form, user_id:userId });
+    setForm(blank); setOpen(false); reload();
+  };
+  const del = async (id) => { await supabase.from("notas").delete().eq("id", id); reload(); };
+  return (
+    <div>
+      <SectionHeader eyebrow="Registro clínico" title="Notas de sesión" action={<button className="btn-primary" onClick={()=>setOpen(!open)}><Icon>➕</Icon> Nueva nota</button>} />
+      {open && (
+        <div className="card" style={{ padding:18, marginBottom:18 }}>
+          <div style={{ display:"flex", gap:10, marginBottom:12, flexWrap:"wrap" }}>
+            <div style={{ flex:1, minWidth:160 }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Paciente</label><select className="field" value={form.paciente} onChange={e=>setForm({...form, paciente:e.target.value})}><option value="">Elegir…</option>{pacientes.map(p => <option key={p.id} value={p.nombre}>{p.nombre}</option>)}</select></div>
+            <div><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Fecha</label><input type="date" className="field" value={form.fecha} onChange={e=>setForm({...form, fecha:e.target.value})} /></div>
+          </div>
+          {[["objetivo","Objetivo de la sesión"],["actividades","Actividades realizadas"],["observaciones","Observaciones"],["proxima","Para la próxima sesión"]].map(([key,label]) => (
+            <div key={key} style={{ marginBottom:10 }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>{label}</label><textarea className="field" rows={2} value={form[key]} onChange={e=>setForm({...form, [key]:e.target.value})} /></div>
+          ))}
+          <button className="btn-primary" onClick={add}>Guardar nota</button>
+        </div>
+      )}
+      <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+        {notas.length===0 && <div style={{ color:"var(--ink-soft)", fontSize:14 }}>Todavía no cargaste notas de sesión.</div>}
+        {notas.map(n => (
+          <div key={n.id} className="card" style={{ padding:16 }}>
+            <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
+              <div style={{ fontWeight:700 }}>{n.paciente} <span style={{ fontWeight:500, color:"var(--ink-soft)", fontSize:12.5 }}>· {fmtDate(n.fecha)}</span></div>
+              <button className="btn-ghost" style={{ padding:5 }} onClick={()=>del(n.id)}><Icon>🗑</Icon></button>
+            </div>
+            <div style={{ fontSize:13.5, display:"grid", gap:4 }}>
+              {n.objetivo && <div><b style={{ color:"var(--primary-dark)" }}>Objetivo:</b> {n.objetivo}</div>}
+              {n.actividades && <div><b style={{ color:"var(--primary-dark)" }}>Actividades:</b> {n.actividades}</div>}
+              {n.observaciones && <div><b style={{ color:"var(--primary-dark)" }}>Observaciones:</b> {n.observaciones}</div>}
+              {n.proxima && <div><b style={{ color:"var(--primary-dark)" }}>Próxima sesión:</b> {n.proxima}</div>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Facturación ----------------
+function Facturacion({ facturas, pacientes, userId, reload }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ paciente:"", monto:"", fecha:todayISO() });
+  const add = async () => {
+    if (!form.paciente || !form.monto) return;
+    await supabase.from("facturas").insert({ ...form, user_id:userId, estado:"Pendiente" });
+    setForm({paciente:"",monto:"",fecha:todayISO()}); setOpen(false); reload();
+  };
+  const toggle = async (f) => { await supabase.from("facturas").update({ estado: f.estado==="Pendiente"?"Pagado":"Pendiente" }).eq("id", f.id); reload(); };
+  const del = async (id) => { await supabase.from("facturas").delete().eq("id", id); reload(); };
+  const total = facturas.filter(f => f.estado==="Pendiente").reduce((s,f) => s+Number(f.monto||0), 0);
+  return (
+    <div>
+      <SectionHeader eyebrow="Cobros" title="Facturación y recibos" action={<button className="btn-primary" onClick={()=>setOpen(!open)}><Icon>➕</Icon> Nuevo recibo</button>} />
+      <div className="card" style={{ padding:16, marginBottom:18, display:"flex", gap:24, background:"var(--primary-tint)", border:"none" }}>
+        <div><div style={{ fontSize:11.5, fontWeight:700, color:"var(--primary-dark)" }}>PENDIENTE DE COBRO</div><div style={{ fontFamily:"'Fraunces',serif", fontSize:24, fontWeight:600, color:"var(--primary-dark)" }}>${total.toLocaleString("es-AR")}</div></div>
+      </div>
+      {open && (
+        <div className="card" style={{ padding:16, marginBottom:18, display:"flex", gap:10, flexWrap:"wrap", alignItems:"flex-end" }}>
+          <div style={{ flex:"1 1 200px" }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Paciente</label><select className="field" value={form.paciente} onChange={e=>setForm({...form, paciente:e.target.value})}><option value="">Elegir…</option>{pacientes.map(p => <option key={p.id} value={p.nombre}>{p.nombre}</option>)}</select></div>
+          <div><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Monto ($)</label><input className="field" style={{ width:120 }} value={form.monto} onChange={e=>setForm({...form, monto:e.target.value.replace(/\D/g,"")})} /></div>
+          <div><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Fecha</label><input type="date" className="field" value={form.fecha} onChange={e=>setForm({...form, fecha:e.target.value})} /></div>
+          <button className="btn-primary" onClick={add}>Generar</button>
+        </div>
+      )}
+      <div className="card" style={{ overflow:"hidden" }}>
+        {facturas.length===0 && <div style={{ padding:24, color:"var(--ink-soft)", fontSize:14 }}>Todavía no generaste recibos.</div>}
+        {facturas.map((f,i) => (
+          <div key={f.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 18px", borderTop: i?"1px solid var(--line)":"none", flexWrap:"wrap" }}>
+            <button onClick={()=>toggle(f)} style={{ background:"none", border:"none", color: f.estado==="Pagado"?"var(--primary)":"var(--ink-soft)" }}><Icon>{f.estado==="Pagado"?"✅":"⭕"}</Icon></button>
+            <div style={{ flex:1 }}><div style={{ fontWeight:700, fontSize:13.5 }}>{f.paciente}</div><div style={{ fontSize:11.5, color:"var(--ink-soft)" }}>{fmtDate(f.fecha)}</div></div>
+            <span className="tag" style={{ background: f.estado==="Pagado"?"var(--primary-tint)":"var(--rose-tint)", color: f.estado==="Pagado"?"var(--primary-dark)":"var(--rose)" }}>{f.estado}</span>
+            <div style={{ width:90, textAlign:"right", fontWeight:800, fontFamily:"'Fraunces',serif" }}>${Number(f.monto).toLocaleString("es-AR")}</div>
+            <button className="btn-ghost" style={{ padding:5 }} onClick={()=>del(f.id)}><Icon>🗑</Icon></button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
