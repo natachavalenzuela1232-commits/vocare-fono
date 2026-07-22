@@ -346,6 +346,8 @@ function SectionHeader({ eyebrow, title, action }) {
 function Turnos({ turnos, pacientes, userId, reload }) {
   const [form, setForm] = useState({ paciente:"", fecha:todayISO(), hora:"" });
   const [open, setOpen] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [editForm, setEditForm] = useState({});
   const add = async () => {
     if (!form.paciente || !form.hora) return;
     await supabase.from("turnos").insert({ ...form, user_id:userId, recordatorio:true });
@@ -353,6 +355,11 @@ function Turnos({ turnos, pacientes, userId, reload }) {
   };
   const toggleRec = async (t) => { await supabase.from("turnos").update({ recordatorio: !t.recordatorio }).eq("id", t.id); reload(); };
   const del = async (id) => { await supabase.from("turnos").delete().eq("id", id); reload(); };
+  const abrirEdicion = (t) => { setEditId(t.id); setEditForm({ paciente:t.paciente, fecha:t.fecha, hora:t.hora }); };
+  const guardarEdicion = async () => {
+    await supabase.from("turnos").update(editForm).eq("id", editId);
+    setEditId(null); reload();
+  };
   const ordenados = [...turnos].sort((a,b) => (a.fecha+a.hora).localeCompare(b.fecha+b.hora));
   return (
     <div>
@@ -373,7 +380,17 @@ function Turnos({ turnos, pacientes, userId, reload }) {
       )}
       <div className="card" style={{ overflow:"hidden" }}>
         {ordenados.length===0 && <div style={{ padding:24, color:"var(--ink-soft)", fontSize:14 }}>Todavía no hay turnos cargados.</div>}
-        {ordenados.map((t,i) => (
+        {ordenados.map((t,i) => editId===t.id ? (
+          <div key={t.id} style={{ display:"flex", gap:10, alignItems:"flex-end", flexWrap:"wrap", padding:"14px 18px", borderTop: i?"1px solid var(--line)":"none" }}>
+            <select className="field" style={{ flex:"1 1 160px" }} value={editForm.paciente} onChange={e=>setEditForm({...editForm, paciente:e.target.value})}>
+              {pacientes.map(p => <option key={p.id} value={p.nombre}>{p.nombre}</option>)}
+            </select>
+            <input type="date" className="field" style={{ width:140 }} value={editForm.fecha} onChange={e=>setEditForm({...editForm, fecha:e.target.value})} />
+            <input type="time" className="field" style={{ width:110 }} value={editForm.hora} onChange={e=>setEditForm({...editForm, hora:e.target.value})} />
+            <button className="btn-primary" onClick={guardarEdicion}>Guardar</button>
+            <button className="btn-ghost" onClick={()=>setEditId(null)}>Cancelar</button>
+          </div>
+        ) : (
           <div key={t.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 18px", borderTop: i?"1px solid var(--line)":"none", flexWrap:"wrap" }}>
             <div style={{ width:62, textAlign:"center" }}>
               <div style={{ fontSize:17, fontWeight:800, color:"var(--primary-dark)" }}>{t.hora}</div>
@@ -384,6 +401,7 @@ function Turnos({ turnos, pacientes, userId, reload }) {
             <button onClick={()=>toggleRec(t)} className="btn-ghost" style={{ display:"flex", alignItems:"center", gap:6, borderColor: t.recordatorio?"var(--primary)":"var(--line)", color: t.recordatorio?"var(--primary)":"var(--ink-soft)" }}>
               <Icon>🔔</Icon> {t.recordatorio?"Recordatorio activo":"Sin recordatorio"}
             </button>
+            <button className="btn-ghost" onClick={()=>abrirEdicion(t)}><Icon>✏️</Icon></button>
             <button className="btn-ghost" onClick={()=>del(t.id)}><Icon>🗑</Icon></button>
           </div>
         ))}
@@ -578,12 +596,16 @@ function Ejercicios({ ejercicios, userId, reload }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ nombre:"", categoria:"Articulación", dificultad:"Básico" });
+  const [editId, setEditId] = useState(null);
+  const [editForm, setEditForm] = useState({});
   const add = async () => {
     if (!form.nombre) return;
     await supabase.from("ejercicios").insert({ ...form, user_id:userId });
     setForm({nombre:"",categoria:"Articulación",dificultad:"Básico"}); setOpen(false); reload();
   };
   const del = async (id) => { await supabase.from("ejercicios").delete().eq("id", id); reload(); };
+  const abrirEdicion = (e) => { setEditId(e.id); setEditForm({ nombre:e.nombre, categoria:e.categoria, dificultad:e.dificultad }); };
+  const guardarEdicion = async () => { await supabase.from("ejercicios").update(editForm).eq("id", editId); setEditId(null); reload(); };
   const filtrados = ejercicios.filter(e => (filtro==="Todas" || e.categoria===filtro) && e.nombre.toLowerCase().includes(q.toLowerCase()));
   return (
     <div>
@@ -603,11 +625,24 @@ function Ejercicios({ ejercicios, userId, reload }) {
         </div>
       )}
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(240px,1fr))", gap:12 }}>
-        {filtrados.map(e => (
+        {filtrados.map(e => editId===e.id ? (
+          <div key={e.id} className="card" style={{ padding:16, display:"flex", flexDirection:"column", gap:8 }}>
+            <input className="field" value={editForm.nombre} onChange={ev=>setEditForm({...editForm, nombre:ev.target.value})} />
+            <select className="field" value={editForm.categoria} onChange={ev=>setEditForm({...editForm, categoria:ev.target.value})}><option>Articulación</option><option>Lenguaje</option><option>Deglución</option></select>
+            <select className="field" value={editForm.dificultad} onChange={ev=>setEditForm({...editForm, dificultad:ev.target.value})}><option>Básico</option><option>Intermedio</option><option>Avanzado</option></select>
+            <div style={{ display:"flex", gap:8 }}>
+              <button className="btn-primary" style={{ flex:1 }} onClick={guardarEdicion}>Guardar</button>
+              <button className="btn-ghost" onClick={()=>setEditId(null)}>Cancelar</button>
+            </div>
+          </div>
+        ) : (
           <div key={e.id} className="card" style={{ padding:16 }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
               <span className="tag" style={{ background: CAT_TINT[e.categoria], color: CATS[e.categoria] }}>{e.categoria}</span>
-              <button className="btn-ghost" style={{ padding:5 }} onClick={()=>del(e.id)}><Icon>🗑</Icon></button>
+              <div style={{ display:"flex", gap:4 }}>
+                <button className="btn-ghost" style={{ padding:5 }} onClick={()=>abrirEdicion(e)}><Icon>✏️</Icon></button>
+                <button className="btn-ghost" style={{ padding:5 }} onClick={()=>del(e.id)}><Icon>🗑</Icon></button>
+              </div>
             </div>
             <div style={{ fontWeight:700, fontSize:14.5, margin:"10px 0 4px" }}>{e.nombre}</div>
             <div style={{ fontSize:12, color:"var(--ink-soft)" }}>Dificultad: {e.dificultad}</div>
@@ -624,12 +659,16 @@ function Notas({ notas, pacientes, userId, reload }) {
   const [open, setOpen] = useState(false);
   const blank = { paciente:"", fecha:todayISO(), objetivo:"", actividades:"", observaciones:"", proxima:"" };
   const [form, setForm] = useState(blank);
+  const [editId, setEditId] = useState(null);
+  const [editForm, setEditForm] = useState(blank);
   const add = async () => {
     if (!form.paciente) return;
     await supabase.from("notas").insert({ ...form, user_id:userId });
     setForm(blank); setOpen(false); reload();
   };
   const del = async (id) => { await supabase.from("notas").delete().eq("id", id); reload(); };
+  const abrirEdicion = (n) => { setEditId(n.id); setEditForm({ paciente:n.paciente, fecha:n.fecha, objetivo:n.objetivo||"", actividades:n.actividades||"", observaciones:n.observaciones||"", proxima:n.proxima||"" }); };
+  const guardarEdicion = async () => { await supabase.from("notas").update(editForm).eq("id", editId); setEditId(null); reload(); };
   return (
     <div>
       <SectionHeader eyebrow="Registro clínico" title="Notas de sesión" action={<button className="btn-primary" onClick={()=>setOpen(!open)}><Icon>➕</Icon> Nueva nota</button>} />
@@ -647,11 +686,28 @@ function Notas({ notas, pacientes, userId, reload }) {
       )}
       <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
         {notas.length===0 && <div style={{ color:"var(--ink-soft)", fontSize:14 }}>Todavía no cargaste notas de sesión.</div>}
-        {notas.map(n => (
+        {notas.map(n => editId===n.id ? (
+          <div key={n.id} className="card" style={{ padding:18 }}>
+            <div style={{ display:"flex", gap:10, marginBottom:12, flexWrap:"wrap" }}>
+              <select className="field" style={{ flex:1, minWidth:160 }} value={editForm.paciente} onChange={e=>setEditForm({...editForm, paciente:e.target.value})}>{pacientes.map(p => <option key={p.id} value={p.nombre}>{p.nombre}</option>)}</select>
+              <input type="date" className="field" value={editForm.fecha} onChange={e=>setEditForm({...editForm, fecha:e.target.value})} />
+            </div>
+            {[["objetivo","Objetivo de la sesión"],["actividades","Actividades realizadas"],["observaciones","Observaciones"],["proxima","Para la próxima sesión"]].map(([key,label]) => (
+              <div key={key} style={{ marginBottom:10 }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>{label}</label><textarea className="field" rows={2} value={editForm[key]} onChange={e=>setEditForm({...editForm, [key]:e.target.value})} /></div>
+            ))}
+            <div style={{ display:"flex", gap:8 }}>
+              <button className="btn-primary" onClick={guardarEdicion}>Guardar</button>
+              <button className="btn-ghost" onClick={()=>setEditId(null)}>Cancelar</button>
+            </div>
+          </div>
+        ) : (
           <div key={n.id} className="card" style={{ padding:16 }}>
             <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
               <div style={{ fontWeight:700 }}>{n.paciente} <span style={{ fontWeight:500, color:"var(--ink-soft)", fontSize:12.5 }}>· {fmtDate(n.fecha)}</span></div>
-              <button className="btn-ghost" style={{ padding:5 }} onClick={()=>del(n.id)}><Icon>🗑</Icon></button>
+              <div style={{ display:"flex", gap:4 }}>
+                <button className="btn-ghost" style={{ padding:5 }} onClick={()=>abrirEdicion(n)}><Icon>✏️</Icon></button>
+                <button className="btn-ghost" style={{ padding:5 }} onClick={()=>del(n.id)}><Icon>🗑</Icon></button>
+              </div>
             </div>
             <div style={{ fontSize:13.5, display:"grid", gap:4 }}>
               {n.objetivo && <div><b style={{ color:"var(--primary-dark)" }}>Objetivo:</b> {n.objetivo}</div>}
@@ -670,6 +726,8 @@ function Notas({ notas, pacientes, userId, reload }) {
 function Facturacion({ facturas, pacientes, userId, reload }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ paciente:"", monto:"", fecha:todayISO() });
+  const [editId, setEditId] = useState(null);
+  const [editForm, setEditForm] = useState({});
   const add = async () => {
     if (!form.paciente || !form.monto) return;
     await supabase.from("facturas").insert({ ...form, user_id:userId, estado:"Pendiente" });
@@ -677,6 +735,8 @@ function Facturacion({ facturas, pacientes, userId, reload }) {
   };
   const toggle = async (f) => { await supabase.from("facturas").update({ estado: f.estado==="Pendiente"?"Pagado":"Pendiente" }).eq("id", f.id); reload(); };
   const del = async (id) => { await supabase.from("facturas").delete().eq("id", id); reload(); };
+  const abrirEdicion = (f) => { setEditId(f.id); setEditForm({ paciente:f.paciente, monto:String(f.monto), fecha:f.fecha }); };
+  const guardarEdicion = async () => { await supabase.from("facturas").update(editForm).eq("id", editId); setEditId(null); reload(); };
   const total = facturas.filter(f => f.estado==="Pendiente").reduce((s,f) => s+Number(f.monto||0), 0);
   return (
     <div>
@@ -694,12 +754,21 @@ function Facturacion({ facturas, pacientes, userId, reload }) {
       )}
       <div className="card" style={{ overflow:"hidden" }}>
         {facturas.length===0 && <div style={{ padding:24, color:"var(--ink-soft)", fontSize:14 }}>Todavía no generaste recibos.</div>}
-        {facturas.map((f,i) => (
+        {facturas.map((f,i) => editId===f.id ? (
+          <div key={f.id} style={{ display:"flex", gap:10, alignItems:"flex-end", flexWrap:"wrap", padding:"14px 18px", borderTop: i?"1px solid var(--line)":"none" }}>
+            <select className="field" style={{ flex:"1 1 160px" }} value={editForm.paciente} onChange={e=>setEditForm({...editForm, paciente:e.target.value})}>{pacientes.map(p => <option key={p.id} value={p.nombre}>{p.nombre}</option>)}</select>
+            <input className="field" style={{ width:110 }} value={editForm.monto} onChange={e=>setEditForm({...editForm, monto:e.target.value.replace(/\D/g,"")})} />
+            <input type="date" className="field" style={{ width:140 }} value={editForm.fecha} onChange={e=>setEditForm({...editForm, fecha:e.target.value})} />
+            <button className="btn-primary" onClick={guardarEdicion}>Guardar</button>
+            <button className="btn-ghost" onClick={()=>setEditId(null)}>Cancelar</button>
+          </div>
+        ) : (
           <div key={f.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 18px", borderTop: i?"1px solid var(--line)":"none", flexWrap:"wrap" }}>
             <button onClick={()=>toggle(f)} style={{ background:"none", border:"none", color: f.estado==="Pagado"?"var(--primary)":"var(--ink-soft)" }}><Icon>{f.estado==="Pagado"?"✅":"⭕"}</Icon></button>
             <div style={{ flex:1 }}><div style={{ fontWeight:700, fontSize:13.5 }}>{f.paciente}</div><div style={{ fontSize:11.5, color:"var(--ink-soft)" }}>{fmtDate(f.fecha)}</div></div>
             <span className="tag" style={{ background: f.estado==="Pagado"?"var(--primary-tint)":"var(--rose-tint)", color: f.estado==="Pagado"?"var(--primary-dark)":"var(--rose)" }}>{f.estado}</span>
             <div style={{ width:90, textAlign:"right", fontWeight:800, fontFamily:"'Fraunces',serif" }}>${Number(f.monto).toLocaleString("es-AR")}</div>
+            <button className="btn-ghost" onClick={()=>abrirEdicion(f)}><Icon>✏️</Icon></button>
             <button className="btn-ghost" style={{ padding:5 }} onClick={()=>del(f.id)}><Icon>🗑</Icon></button>
           </div>
         ))}
