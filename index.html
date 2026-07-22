@@ -70,6 +70,19 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const fmtDate = (iso) => { if (!iso) return ""; const [y,m,d] = iso.split("-"); return `${d}/${m}/${y}`; };
 
+function calcularEdad(fechaNac) {
+  if (!fechaNac) return "";
+  const nac = new Date(fechaNac + "T00:00:00");
+  const hoy = new Date();
+  let años = hoy.getFullYear() - nac.getFullYear();
+  let meses = hoy.getMonth() - nac.getMonth();
+  if (hoy.getDate() < nac.getDate()) meses--;
+  if (meses < 0) { años--; meses += 12; }
+  if (años < 0) return "";
+  if (años === 0) return `${meses} mes${meses!==1?"es":""}`;
+  return `${años} año${años!==1?"s":""}${meses>0?` y ${meses} mes${meses!==1?"es":""}`:""}`;
+}
+
 const CATS = { "Articulación":"var(--primary)", "Lenguaje":"var(--accent)", "Deglución":"var(--lavender)" };
 const CAT_TINT = { "Articulación":"var(--primary-tint)", "Lenguaje":"var(--accent-tint)", "Deglución":"var(--lavender-tint)" };
 
@@ -159,13 +172,13 @@ function App() {
     setLoadingData(true);
     const [t, p, e, n, f] = await Promise.all([
       supabase.from("turnos").select("*").order("fecha").order("hora"),
-      supabase.from("pacientes").select("*, progreso(*)").order("created_at"),
+      supabase.from("pacientes").select("*, progreso(*), tests(*)").order("created_at"),
       supabase.from("ejercicios").select("*").order("created_at"),
       supabase.from("notas").select("*").order("fecha", { ascending:false }),
       supabase.from("facturas").select("*").order("fecha", { ascending:false }),
     ]);
     setTurnos(t.data || []);
-    setPacientes((p.data || []).map(pa => ({ ...pa, progreso: (pa.progreso||[]).sort((a,b)=>b.fecha.localeCompare(a.fecha)) })));
+    setPacientes((p.data || []).map(pa => ({ ...pa, progreso: (pa.progreso||[]).sort((a,b)=>b.fecha.localeCompare(a.fecha)), tests: (pa.tests||[]).sort((a,b)=>b.fecha.localeCompare(a.fecha)) })));
     setEjercicios(e.data || []);
     setNotas(n.data || []);
     setFacturas(f.data || []);
@@ -173,6 +186,35 @@ function App() {
   };
 
   useEffect(() => { if (session) loadAll(); }, [session]);
+
+  // ---- Notificaciones de turnos próximos (mientras la app está abierta) ----
+  const [notifOn, setNotifOn] = useState(typeof Notification !== "undefined" && Notification.permission === "granted");
+  const avisados = React.useRef(new Set());
+  const activarNotificaciones = async () => {
+    if (typeof Notification === "undefined") { alert("Tu navegador no soporta notificaciones."); return; }
+    const perm = await Notification.requestPermission();
+    setNotifOn(perm === "granted");
+  };
+  useEffect(() => {
+    if (!notifOn) return;
+    const check = () => {
+      const now = new Date();
+      const hoy = todayISO();
+      turnos.forEach(t => {
+        if (t.fecha !== hoy || !t.recordatorio || avisados.current.has(t.id)) return;
+        const [hh, mm] = t.hora.split(":").map(Number);
+        const turnoTime = new Date(); turnoTime.setHours(hh, mm, 0, 0);
+        const minutosFaltantes = (turnoTime - now) / 60000;
+        if (minutosFaltantes > 0 && minutosFaltantes <= 15) {
+          new Notification("Vocare · Turno próximo", { body: `${t.paciente} a las ${t.hora}` });
+          avisados.current.add(t.id);
+        }
+      });
+    };
+    check();
+    const id = setInterval(check, 60000);
+    return () => clearInterval(id);
+  }, [notifOn, turnos]);
 
   if (session === undefined) {
     return <div style={{ minHeight:"100vh", display:"flex", alignItems:"center", justifyContent:"center", color:"var(--ink-soft)" }}>Cargando…</div>;
@@ -210,6 +252,16 @@ function App() {
           ))}
         </nav>
         <div style={{ marginTop:"auto", display:"flex", flexDirection:"column", gap:10 }}>
+          {!notifOn && (
+            <button className="btn-ghost" onClick={activarNotificaciones} style={{ display:"flex", alignItems:"center", gap:6, justifyContent:"center" }}>
+              <Icon>🔔</Icon> Activar avisos de turnos
+            </button>
+          )}
+          {notifOn && (
+            <div style={{ fontSize:11.5, color:"var(--primary-dark)", textAlign:"center", display:"flex", alignItems:"center", gap:6, justifyContent:"center" }}>
+              <Icon>🔔</Icon> Avisos activados
+            </div>
+          )}
           <div className="tip" style={{ padding:12, borderRadius:12, background:"var(--primary-tint)", fontSize:11.5, color:"var(--primary-dark)", lineHeight:1.5, wordBreak:"break-all" }}>
             {session.user.email}
           </div>
@@ -219,6 +271,7 @@ function App() {
       <main style={{ flex:1, padding:"28px 36px", maxWidth:980 }}>
         {loadingData ? <div style={{ color:"var(--ink-soft)" }}>Cargando datos…</div> : (
           <React.Fragment>
+            <SecretaryBanner turnos={turnos} facturas={facturas} nombre={session.user.email.split("@")[0]} />
             {tab==="turnos" && <Turnos turnos={turnos} pacientes={pacientes} userId={userId} reload={loadAll} />}
             {tab==="pacientes" && <Pacientes pacientes={pacientes} userId={userId} reload={loadAll} />}
             {tab==="ejercicios" && <Ejercicios ejercicios={ejercicios} userId={userId} reload={loadAll} />}
@@ -227,6 +280,52 @@ function App() {
           </React.Fragment>
         )}
       </main>
+    </div>
+  );
+}
+
+function saludoHora() {
+  const h = new Date().getHours();
+  if (h < 12) return "Buen día";
+  if (h < 20) return "Buenas tardes";
+  return "Buenas noches";
+}
+
+function inicioSemana() {
+  const d = new Date();
+  const day = d.getDay(); // 0=domingo
+  const diff = day === 0 ? -6 : 1 - day; // lunes como inicio
+  const monday = new Date(d);
+  monday.setDate(d.getDate() + diff);
+  monday.setHours(0,0,0,0);
+  return monday;
+}
+
+function SecretaryBanner({ turnos, facturas, nombre }) {
+  const inicio = inicioSemana();
+  const fin = new Date(inicio); fin.setDate(inicio.getDate() + 6);
+  const turnosSemana = turnos.filter(t => {
+    const f = new Date(t.fecha + "T00:00:00");
+    return f >= inicio && f <= fin;
+  });
+  const hoy = todayISO();
+  const turnosHoy = turnos.filter(t => t.fecha === hoy).length;
+  const pendientes = facturas.filter(f => f.estado === "Pendiente");
+  const totalPendiente = pendientes.reduce((s,f) => s + Number(f.monto||0), 0);
+
+  return (
+    <div className="card" style={{ padding:"18px 22px", marginBottom:22, background:"var(--primary-tint)", border:"none", display:"flex", flexWrap:"wrap", gap:18, alignItems:"center" }}>
+      <div style={{ flex:"1 1 240px" }}>
+        <div style={{ fontFamily:"'Fraunces',serif", fontSize:17, fontWeight:600, color:"var(--primary-dark)", marginBottom:4 }}>
+          {saludoHora()}{nombre ? `, ${nombre}` : ""} 👋
+        </div>
+        <div style={{ fontSize:13.5, color:"var(--primary-dark)", lineHeight:1.5 }}>
+          Esta semana tenés <b>{turnosSemana.length} turno{turnosSemana.length!==1?"s":""}</b>
+          {turnosHoy>0 && <span> · <b>{turnosHoy} hoy</b></span>}
+          {pendientes.length>0 && <span> · <b>{pendientes.length} cobro{pendientes.length!==1?"s":""} pendiente{pendientes.length!==1?"s":""}</b> (${totalPendiente.toLocaleString("es-AR")})</span>}
+          {pendientes.length===0 && turnosSemana.length===0 && <span> · todo al día ✨</span>}
+        </div>
+      </div>
     </div>
   );
 }
@@ -294,17 +393,40 @@ function Turnos({ turnos, pacientes, userId, reload }) {
 }
 
 // ---------------- Pacientes ----------------
+function generarInforme(p) {
+  const edad = calcularEdad(p.fecha_nacimiento);
+  const hoy = new Date();
+  const hace30 = new Date(hoy); hace30.setDate(hoy.getDate()-30);
+  const avancesMes = (p.progreso||[]).filter(n => new Date(n.fecha+"T00:00:00") >= hace30);
+  const testsMes = (p.tests||[]).filter(t => new Date(t.fecha+"T00:00:00") >= hace30);
+  let txt = `INFORME MENSUAL\n\n`;
+  txt += `Paciente: ${p.nombre}\n`;
+  if (edad) txt += `Edad: ${edad}\n`;
+  if (p.motivo) txt += `Motivo de consulta: ${p.motivo}\n`;
+  txt += `Fecha del informe: ${fmtDate(todayISO())}\n\n`;
+  txt += `AVANCES REGISTRADOS EN EL MES:\n`;
+  txt += avancesMes.length ? avancesMes.map(n => `- ${fmtDate(n.fecha)}: ${n.nota}`).join("\n") : "- Sin registros este mes.";
+  txt += `\n\nTESTS ADMINISTRADOS EN EL MES:\n`;
+  txt += testsMes.length ? testsMes.map(t => `- ${fmtDate(t.fecha)}: ${t.nombre_test} — ${t.resultado||"sin resultado cargado"}`).join("\n") : "- Sin tests este mes.";
+  return txt;
+}
+
 function Pacientes({ pacientes, userId, reload }) {
   const [sel, setSel] = useState(null);
-  const [form, setForm] = useState({ nombre:"", edad:"", motivo:"" });
+  const [form, setForm] = useState({ nombre:"", fecha_nacimiento:"", motivo:"" });
   const [openNew, setOpenNew] = useState(false);
   const [notaProgreso, setNotaProgreso] = useState("");
+  const [testForm, setTestForm] = useState({ nombre_test:"", resultado:"", fecha:todayISO() });
+  const [openTest, setOpenTest] = useState(false);
+  const [informe, setInforme] = useState(null);
+  const [copiado, setCopiado] = useState(false);
   useEffect(() => { if (!sel && pacientes.length) setSel(pacientes[0].id); }, [pacientes]);
   const activo = pacientes.find(p => p.id===sel);
+
   const addPaciente = async () => {
     if (!form.nombre) return;
     const { data } = await supabase.from("pacientes").insert({ ...form, user_id:userId }).select().single();
-    setForm({nombre:"",edad:"",motivo:""}); setOpenNew(false); await reload();
+    setForm({nombre:"",fecha_nacimiento:"",motivo:""}); setOpenNew(false); await reload();
     if (data) setSel(data.id);
   };
   const addProgreso = async () => {
@@ -312,13 +434,24 @@ function Pacientes({ pacientes, userId, reload }) {
     await supabase.from("progreso").insert({ paciente_id:activo.id, user_id:userId, fecha:todayISO(), nota:notaProgreso });
     setNotaProgreso(""); reload();
   };
+  const addTest = async () => {
+    if (!testForm.nombre_test.trim() || !activo) return;
+    await supabase.from("tests").insert({ paciente_id:activo.id, user_id:userId, ...testForm });
+    setTestForm({ nombre_test:"", resultado:"", fecha:todayISO() }); setOpenTest(false); reload();
+  };
+  const delTest = async (id) => { await supabase.from("tests").delete().eq("id", id); reload(); };
+
+  const copiarInforme = () => {
+    navigator.clipboard.writeText(informe).then(() => { setCopiado(true); setTimeout(()=>setCopiado(false), 2000); });
+  };
+
   return (
     <div>
       <SectionHeader eyebrow="Historia clínica" title="Pacientes y progreso" action={<button className="btn-primary" onClick={()=>setOpenNew(!openNew)}><Icon>➕</Icon> Nuevo paciente</button>} />
       {openNew && (
         <div className="card" style={{ padding:16, marginBottom:18, display:"flex", gap:10, flexWrap:"wrap", alignItems:"flex-end" }}>
           <div style={{ flex:"1 1 180px" }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Nombre</label><input className="field" value={form.nombre} onChange={e=>setForm({...form, nombre:e.target.value})} placeholder="Nombre y apellido" /></div>
-          <div style={{ width:90 }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Edad</label><input className="field" value={form.edad} onChange={e=>setForm({...form, edad:e.target.value})} /></div>
+          <div><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Fecha de nacimiento</label><input type="date" className="field" value={form.fecha_nacimiento} onChange={e=>setForm({...form, fecha_nacimiento:e.target.value})} /></div>
           <div style={{ flex:"1 1 220px" }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Motivo de consulta</label><input className="field" value={form.motivo} onChange={e=>setForm({...form, motivo:e.target.value})} /></div>
           <button className="btn-primary" onClick={addPaciente}>Guardar</button>
         </div>
@@ -326,32 +459,79 @@ function Pacientes({ pacientes, userId, reload }) {
       <div style={{ display:"flex", gap:18, flexWrap:"wrap" }}>
         <div className="card" style={{ width:240, flexShrink:0, overflow:"hidden" }}>
           {pacientes.map((p,i) => (
-            <button key={p.id} onClick={()=>setSel(p.id)} style={{ display:"block", width:"100%", textAlign:"left", padding:"12px 14px", background: sel===p.id?"var(--primary-tint)":"transparent", border:"none", borderTop: i?"1px solid var(--line)":"none" }}>
+            <button key={p.id} onClick={()=>{setSel(p.id); setInforme(null);}} style={{ display:"block", width:"100%", textAlign:"left", padding:"12px 14px", background: sel===p.id?"var(--primary-tint)":"transparent", border:"none", borderTop: i?"1px solid var(--line)":"none" }}>
               <div style={{ fontWeight:700, fontSize:13.5, color: sel===p.id?"var(--primary-dark)":"var(--ink)" }}>{p.nombre}</div>
-              <div style={{ fontSize:11.5, color:"var(--ink-soft)" }}>{p.edad?`${p.edad} años · `:""}{p.motivo}</div>
+              <div style={{ fontSize:11.5, color:"var(--ink-soft)" }}>{calcularEdad(p.fecha_nacimiento) ? `${calcularEdad(p.fecha_nacimiento)} · ` : ""}{p.motivo}</div>
             </button>
           ))}
         </div>
         <div className="card" style={{ flex:1, minWidth:280, padding:20 }}>
           {!activo ? <div style={{ color:"var(--ink-soft)" }}>Elegí un paciente para ver su evolución.</div> : (
             <React.Fragment>
-              <div style={{ fontFamily:"'Fraunces',serif", fontSize:20, fontWeight:600, color:"var(--primary-dark)" }}>{activo.nombre}</div>
-              <div style={{ fontSize:13, color:"var(--ink-soft)", marginBottom:16 }}>{activo.edad?`${activo.edad} años · `:""}{activo.motivo}</div>
-              <div style={{ display:"flex", gap:8, marginBottom:18 }}>
-                <input className="field" placeholder="Agregar avance de esta sesión…" value={notaProgreso} onChange={e=>setNotaProgreso(e.target.value)} onKeyDown={e=>e.key==="Enter" && addProgreso()} />
-                <button className="btn-primary" onClick={addProgreso}>Registrar</button>
-              </div>
-              <div style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)", marginBottom:10, letterSpacing:".03em" }}>LÍNEA DE TIEMPO</div>
-              {(activo.progreso||[]).length===0 && <div style={{ color:"var(--ink-soft)", fontSize:13.5 }}>Todavía no hay avances registrados.</div>}
-              {(activo.progreso||[]).map((n,i) => (
-                <div key={n.id} style={{ display:"flex", gap:12, paddingBottom:16 }}>
-                  <div style={{ display:"flex", flexDirection:"column", alignItems:"center" }}>
-                    <div style={{ width:9, height:9, borderRadius:"50%", background:"var(--accent)", marginTop:4 }} />
-                    {i < activo.progreso.length-1 && <div style={{ width:1, flex:1, background:"var(--line)" }} />}
-                  </div>
-                  <div><div style={{ fontSize:11, color:"var(--ink-soft)", fontWeight:700 }}>{fmtDate(n.fecha)}</div><div style={{ fontSize:14 }}>{n.nota}</div></div>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", flexWrap:"wrap", gap:10 }}>
+                <div>
+                  <div style={{ fontFamily:"'Fraunces',serif", fontSize:20, fontWeight:600, color:"var(--primary-dark)" }}>{activo.nombre}</div>
+                  <div style={{ fontSize:13, color:"var(--ink-soft)" }}>{calcularEdad(activo.fecha_nacimiento) ? `${calcularEdad(activo.fecha_nacimiento)} · ` : ""}{activo.motivo}</div>
                 </div>
-              ))}
+                <button className="btn-ghost" onClick={()=>setInforme(generarInforme(activo))}><Icon>📄</Icon> Generar informe mensual</button>
+              </div>
+
+              {informe && (
+                <div className="card" style={{ padding:14, margin:"16px 0", background:"var(--surface-2)" }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
+                    <div style={{ fontSize:12, fontWeight:700, color:"var(--primary-dark)" }}>INFORME GENERADO</div>
+                    <div style={{ display:"flex", gap:8 }}>
+                      <button className="btn-ghost" onClick={copiarInforme} style={{ fontSize:11.5, padding:"5px 10px" }}>{copiado ? "¡Copiado!" : "Copiar"}</button>
+                      <button className="btn-ghost" onClick={()=>setInforme(null)} style={{ fontSize:11.5, padding:"5px 10px" }}>Cerrar</button>
+                    </div>
+                  </div>
+                  <pre style={{ whiteSpace:"pre-wrap", fontFamily:"inherit", fontSize:13, margin:0, lineHeight:1.6 }}>{informe}</pre>
+                </div>
+              )}
+
+              <div style={{ marginTop:16 }}>
+                <div style={{ display:"flex", gap:8, marginBottom:18 }}>
+                  <input className="field" placeholder="Agregar avance de esta sesión…" value={notaProgreso} onChange={e=>setNotaProgreso(e.target.value)} onKeyDown={e=>e.key==="Enter" && addProgreso()} />
+                  <button className="btn-primary" onClick={addProgreso}>Registrar</button>
+                </div>
+                <div style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)", marginBottom:10, letterSpacing:".03em" }}>LÍNEA DE TIEMPO</div>
+                {(activo.progreso||[]).length===0 && <div style={{ color:"var(--ink-soft)", fontSize:13.5 }}>Todavía no hay avances registrados.</div>}
+                {(activo.progreso||[]).map((n,i) => (
+                  <div key={n.id} style={{ display:"flex", gap:12, paddingBottom:16 }}>
+                    <div style={{ display:"flex", flexDirection:"column", alignItems:"center" }}>
+                      <div style={{ width:9, height:9, borderRadius:"50%", background:"var(--accent)", marginTop:4 }} />
+                      {i < activo.progreso.length-1 && <div style={{ width:1, flex:1, background:"var(--line)" }} />}
+                    </div>
+                    <div><div style={{ fontSize:11, color:"var(--ink-soft)", fontWeight:700 }}>{fmtDate(n.fecha)}</div><div style={{ fontSize:14 }}>{n.nota}</div></div>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ marginTop:24, paddingTop:20, borderTop:"1px solid var(--line)" }}>
+                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
+                  <div style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)", letterSpacing:".03em" }}>TESTS Y RESULTADOS</div>
+                  <button className="btn-ghost" onClick={()=>setOpenTest(!openTest)} style={{ fontSize:11.5, padding:"5px 10px" }}><Icon>➕</Icon> Nuevo test</button>
+                </div>
+                {openTest && (
+                  <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"flex-end", marginBottom:14 }}>
+                    <div style={{ flex:"1 1 160px" }}><label style={{ fontSize:11.5, fontWeight:700, color:"var(--ink-soft)" }}>Test</label><input className="field" value={testForm.nombre_test} onChange={e=>setTestForm({...testForm, nombre_test:e.target.value})} /></div>
+                    <div style={{ width:110 }}><label style={{ fontSize:11.5, fontWeight:700, color:"var(--ink-soft)" }}>Resultado</label><input className="field" placeholder="ej: 75%" value={testForm.resultado} onChange={e=>setTestForm({...testForm, resultado:e.target.value})} /></div>
+                    <div><label style={{ fontSize:11.5, fontWeight:700, color:"var(--ink-soft)" }}>Fecha</label><input type="date" className="field" value={testForm.fecha} onChange={e=>setTestForm({...testForm, fecha:e.target.value})} /></div>
+                    <button className="btn-primary" onClick={addTest}>Guardar</button>
+                  </div>
+                )}
+                {(activo.tests||[]).length===0 && <div style={{ color:"var(--ink-soft)", fontSize:13.5 }}>Todavía no hay tests cargados.</div>}
+                {(activo.tests||[]).map(t => (
+                  <div key={t.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"8px 0", borderTop:"1px solid var(--line)" }}>
+                    <div style={{ flex:1 }}>
+                      <div style={{ fontWeight:600, fontSize:13.5 }}>{t.nombre_test}</div>
+                      <div style={{ fontSize:11, color:"var(--ink-soft)" }}>{fmtDate(t.fecha)}</div>
+                    </div>
+                    {t.resultado && <span className="tag" style={{ background:"var(--accent-tint)", color:"var(--accent)" }}>{t.resultado}</span>}
+                    <button className="btn-ghost" style={{ padding:5 }} onClick={()=>delTest(t.id)}><Icon>🗑</Icon></button>
+                  </div>
+                ))}
+              </div>
             </React.Fragment>
           )}
         </div>
