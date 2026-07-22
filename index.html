@@ -420,14 +420,32 @@ function Pacientes({ pacientes, userId, reload }) {
   const [openTest, setOpenTest] = useState(false);
   const [informe, setInforme] = useState(null);
   const [copiado, setCopiado] = useState(false);
+  const [editando, setEditando] = useState(false);
+  const [editForm, setEditForm] = useState({ nombre:"", fecha_nacimiento:"", motivo:"" });
   useEffect(() => { if (!sel && pacientes.length) setSel(pacientes[0].id); }, [pacientes]);
   const activo = pacientes.find(p => p.id===sel);
 
   const addPaciente = async () => {
     if (!form.nombre) return;
-    const { data } = await supabase.from("pacientes").insert({ ...form, user_id:userId }).select().single();
+    const payload = { ...form, fecha_nacimiento: form.fecha_nacimiento || null, user_id:userId };
+    const { data } = await supabase.from("pacientes").insert(payload).select().single();
     setForm({nombre:"",fecha_nacimiento:"",motivo:""}); setOpenNew(false); await reload();
     if (data) setSel(data.id);
+  };
+  const abrirEdicion = () => {
+    setEditForm({ nombre:activo.nombre||"", fecha_nacimiento:activo.fecha_nacimiento||"", motivo:activo.motivo||"" });
+    setEditando(true);
+  };
+  const guardarEdicion = async () => {
+    if (!editForm.nombre) return;
+    const payload = { ...editForm, fecha_nacimiento: editForm.fecha_nacimiento || null };
+    await supabase.from("pacientes").update(payload).eq("id", activo.id);
+    setEditando(false); reload();
+  };
+  const borrarPaciente = async () => {
+    if (!confirm(`¿Borrar a ${activo.nombre} y todo su historial? Esta acción no se puede deshacer.`)) return;
+    await supabase.from("pacientes").delete().eq("id", activo.id);
+    setSel(null); reload();
   };
   const addProgreso = async () => {
     if (!notaProgreso.trim() || !activo) return;
@@ -473,8 +491,22 @@ function Pacientes({ pacientes, userId, reload }) {
                   <div style={{ fontFamily:"'Fraunces',serif", fontSize:20, fontWeight:600, color:"var(--primary-dark)" }}>{activo.nombre}</div>
                   <div style={{ fontSize:13, color:"var(--ink-soft)" }}>{calcularEdad(activo.fecha_nacimiento) ? `${calcularEdad(activo.fecha_nacimiento)} · ` : ""}{activo.motivo}</div>
                 </div>
-                <button className="btn-ghost" onClick={()=>setInforme(generarInforme(activo))}><Icon>📄</Icon> Generar informe mensual</button>
+                <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+                  <button className="btn-ghost" onClick={abrirEdicion}><Icon>✏️</Icon> Editar datos</button>
+                  <button className="btn-ghost" onClick={()=>setInforme(generarInforme(activo))}><Icon>📄</Icon> Generar informe mensual</button>
+                  <button className="btn-ghost" onClick={borrarPaciente} style={{ color:"var(--rose)", borderColor:"var(--rose)" }}><Icon>🗑</Icon></button>
+                </div>
               </div>
+
+              {editando && (
+                <div className="card" style={{ padding:16, margin:"16px 0", display:"flex", gap:10, flexWrap:"wrap", alignItems:"flex-end" }}>
+                  <div style={{ flex:"1 1 180px" }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Nombre</label><input className="field" value={editForm.nombre} onChange={e=>setEditForm({...editForm, nombre:e.target.value})} /></div>
+                  <div><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Fecha de nacimiento</label><input type="date" className="field" value={editForm.fecha_nacimiento} onChange={e=>setEditForm({...editForm, fecha_nacimiento:e.target.value})} /></div>
+                  <div style={{ flex:"1 1 200px" }}><label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Motivo de consulta</label><input className="field" value={editForm.motivo} onChange={e=>setEditForm({...editForm, motivo:e.target.value})} /></div>
+                  <button className="btn-primary" onClick={guardarEdicion}>Guardar cambios</button>
+                  <button className="btn-ghost" onClick={()=>setEditando(false)}>Cancelar</button>
+                </div>
+              )}
 
               {informe && (
                 <div className="card" style={{ padding:14, margin:"16px 0", background:"var(--surface-2)" }}>
