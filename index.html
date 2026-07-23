@@ -80,7 +80,7 @@ function calcularEdad(fechaNac) {
   if (meses < 0) { años--; meses += 12; }
   if (años < 0) return "";
   if (años === 0) return `${meses} mes${meses!==1?"es":""}`;
-  return `${años} año${años!==1?"s":""}${meses>0?` y ${meses} mes${meses!==1?"es":""}`:""}`;
+  return `${años} año${años!==1?"s":""} y ${meses} mes${meses!==1?"es":""}`;
 }
 
 const CATS = { "Articulación":"var(--primary)", "Lenguaje":"var(--accent)", "Deglución":"var(--lavender)" };
@@ -439,6 +439,7 @@ function Pacientes({ pacientes, userId, reload }) {
   const [informe, setInforme] = useState(null);
   const [copiado, setCopiado] = useState(false);
   const [editando, setEditando] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
   const [editForm, setEditForm] = useState({ nombre:"", fecha_nacimiento:"", motivo:"" });
   useEffect(() => { if (!sel && pacientes.length) setSel(pacientes[0].id); }, [pacientes]);
   const activo = pacientes.find(p => p.id===sel);
@@ -494,7 +495,10 @@ function Pacientes({ pacientes, userId, reload }) {
       )}
       <div style={{ display:"flex", gap:18, flexWrap:"wrap" }}>
         <div className="card" style={{ width:240, flexShrink:0, overflow:"hidden" }}>
-          {pacientes.map((p,i) => (
+          <div style={{ padding:"10px 10px 0" }}>
+            <input className="field" placeholder="Buscar paciente…" value={busqueda} onChange={e=>setBusqueda(e.target.value)} style={{ fontSize:13 }} />
+          </div>
+          {pacientes.filter(p => p.nombre.toLowerCase().includes(busqueda.toLowerCase())).map((p,i) => (
             <button key={p.id} onClick={()=>{setSel(p.id); setInforme(null);}} style={{ display:"block", width:"100%", textAlign:"left", padding:"12px 14px", background: sel===p.id?"var(--primary-tint)":"transparent", border:"none", borderTop: i?"1px solid var(--line)":"none" }}>
               <div style={{ fontWeight:700, fontSize:13.5, color: sel===p.id?"var(--primary-dark)":"var(--ink)" }}>{p.nombre}</div>
               <div style={{ fontSize:11.5, color:"var(--ink-soft)" }}>{calcularEdad(p.fecha_nacimiento) ? `${calcularEdad(p.fecha_nacimiento)} · ` : ""}{p.motivo}</div>
