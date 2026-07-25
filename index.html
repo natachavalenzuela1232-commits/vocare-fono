@@ -572,6 +572,8 @@ function Pacientes({ pacientes, userId, reload }) {
                   <pre style={{ whiteSpace:"pre-wrap", fontFamily:"inherit", fontSize:13, margin:0, lineHeight:1.6 }}>{plan}</pre>
                 </div>
               )}
+
+              {informe && (
                 <div className="card" style={{ padding:14, margin:"16px 0", background:"var(--surface-2)" }}>
                   <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
                     <div style={{ fontSize:12, fontWeight:700, color:"var(--primary-dark)" }}>INFORME GENERADO</div>
