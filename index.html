@@ -438,6 +438,35 @@ function Pacientes({ pacientes, userId, reload }) {
   const [openTest, setOpenTest] = useState(false);
   const [informe, setInforme] = useState(null);
   const [copiado, setCopiado] = useState(false);
+  const [plan, setPlan] = useState(null);
+  const [loadingPlan, setLoadingPlan] = useState(false);
+  const [copiadoPlan, setCopiadoPlan] = useState(false);
+
+  const generarPlanObraSocial = async (p) => {
+    setLoadingPlan(true); setPlan(null);
+    try {
+      const res = await fetch(
+        "https://pobdplogyenektvohxii.supabase.co/functions/v1/hyper-processor",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            paciente: p.nombre,
+            edad: calcularEdad(p.fecha_nacimiento),
+            motivo: p.motivo,
+            progreso: p.progreso || [],
+            tests: p.tests || [],
+          }),
+        }
+      );
+      const data = await res.json();
+      setPlan(data.plan || "No se pudo generar el plan.");
+    } catch {
+      setPlan("Error al conectar con la IA. Intentá de nuevo.");
+    } finally {
+      setLoadingPlan(false);
+    }
+  };
   const [editando, setEditando] = useState(false);
   const [busqueda, setBusqueda] = useState("");
   const [editForm, setEditForm] = useState({ nombre:"", fecha_nacimiento:"", motivo:"" });
@@ -516,6 +545,7 @@ function Pacientes({ pacientes, userId, reload }) {
                 <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                   <button className="btn-ghost" onClick={abrirEdicion}><Icon>✏️</Icon> Editar datos</button>
                   <button className="btn-ghost" onClick={()=>setInforme(generarInforme(activo))}><Icon>📄</Icon> Generar informe mensual</button>
+                  <button className="btn-ghost" onClick={()=>generarPlanObraSocial(activo)} style={{ borderColor:"var(--lavender)", color:"var(--lavender)" }} disabled={loadingPlan}><Icon>🤖</Icon> {loadingPlan ? "Generando..." : "Plan obra social con IA"}</button>
                   <button className="btn-ghost" onClick={borrarPaciente} style={{ color:"var(--rose)", borderColor:"var(--rose)" }}><Icon>🗑</Icon></button>
                 </div>
               </div>
@@ -530,7 +560,18 @@ function Pacientes({ pacientes, userId, reload }) {
                 </div>
               )}
 
-              {informe && (
+              {plan && (
+                <div className="card" style={{ padding:14, margin:"16px 0", background:"var(--lavender-tint)", border:"1px solid var(--lavender)" }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
+                    <div style={{ fontSize:12, fontWeight:700, color:"var(--lavender)" }}>🤖 PLAN DE TRABAJO — OBRA SOCIAL</div>
+                    <div style={{ display:"flex", gap:8 }}>
+                      <button className="btn-ghost" onClick={()=>{ navigator.clipboard.writeText(plan); setCopiadoPlan(true); setTimeout(()=>setCopiadoPlan(false),2000); }} style={{ fontSize:11.5, padding:"5px 10px" }}>{copiadoPlan ? "¡Copiado!" : "Copiar"}</button>
+                      <button className="btn-ghost" onClick={()=>setPlan(null)} style={{ fontSize:11.5, padding:"5px 10px" }}>Cerrar</button>
+                    </div>
+                  </div>
+                  <pre style={{ whiteSpace:"pre-wrap", fontFamily:"inherit", fontSize:13, margin:0, lineHeight:1.6 }}>{plan}</pre>
+                </div>
+              )}
                 <div className="card" style={{ padding:14, margin:"16px 0", background:"var(--surface-2)" }}>
                   <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
                     <div style={{ fontSize:12, fontWeight:700, color:"var(--primary-dark)" }}>INFORME GENERADO</div>
