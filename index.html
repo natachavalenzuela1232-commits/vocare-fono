@@ -11,48 +11,48 @@
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
-  :root {
-    --bg: #F4F2EA; --surface: #FFFFFF; --surface-2: #FBFAF6;
-    --ink: #22312D; --ink-soft: #5C6A64;
-    --primary: #1F6F64; --primary-dark: #123F39; --primary-tint: #E4EFEC;
-    --accent: #D98C4A; --accent-tint: #FBEBD9;
-    --lavender: #8D79A6; --lavender-tint: #EFEAF4;
-    --rose: #C2634F; --rose-tint: #F6E5E0;
-    --line: #E1DCCC; --shadow: 0 1px 2px rgba(34,49,45,0.04), 0 4px 16px rgba(34,49,45,0.06);
-  }
-  * { box-sizing: border-box; }
-  html, body, #root { margin:0; padding:0; height:100%; background:var(--bg); }
-  body { font-family:'Manrope',sans-serif; color:var(--ink); }
-  button { font-family: inherit; cursor: pointer; }
-  input, select, textarea { font-family: inherit; }
-  ::placeholder { color: var(--ink-soft); opacity: 0.6; }
-  .navbtn { display:flex; align-items:center; gap:10px; width:100%; padding:11px 14px; border-radius:10px; border:none; background:transparent; color:var(--ink-soft); font-size:14px; font-weight:600; text-align:left; }
-  .navbtn:hover { background: var(--surface-2); color: var(--ink); }
-  .navbtn.active { background: var(--primary); color: white; }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-  .field { width:100%; padding:9px 12px; border-radius:9px; border:1px solid var(--line); background:var(--surface-2); font-size:14px; color:var(--ink); }
-  .field:focus { outline:2px solid var(--primary); outline-offset:1px; }
-  .btn-primary { background:var(--primary); color:white; border:none; padding:9px 16px; border-radius:9px; font-weight:700; font-size:13.5px; display:flex; align-items:center; gap:6px; justify-content:center; }
-  .btn-primary:hover { background:var(--primary-dark); }
-  .btn-primary:disabled { opacity:0.6; }
-  .btn-ghost { background:transparent; border:1px solid var(--line); color:var(--ink-soft); padding:8px 10px; border-radius:9px; }
-  .btn-ghost:hover { background: var(--surface-2); color: var(--rose); border-color: var(--rose); }
-  .tag { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; letter-spacing:.02em; }
-  .waveform span { display:inline-block; width:3px; background:var(--accent); border-radius:2px; margin-right:2px; animation: wv 1.2s ease-in-out infinite; }
-  .waveform span:nth-child(1){height:8px;animation-delay:0s}
-  .waveform span:nth-child(2){height:16px;animation-delay:.15s}
-  .waveform span:nth-child(3){height:11px;animation-delay:.3s}
-  .waveform span:nth-child(4){height:18px;animation-delay:.45s}
-  .waveform span:nth-child(5){height:7px;animation-delay:.6s}
-  @keyframes wv { 0%,100% { transform: scaleY(0.55); opacity:.75; } 50% { transform: scaleY(1); opacity:1; } }
-  @media (prefers-reduced-motion: reduce) { .waveform span { animation: none; } }
-  @media (max-width: 760px) {
-    .app-shell { flex-direction: column; }
-    .sidebar { width:100% !important; flex-direction:row !important; overflow-x:auto; border-right:none !important; border-bottom:1px solid var(--line); padding:12px !important; }
-    .sidebar nav { flex-direction:row !important; }
-    .sidebar .tip { display:none; }
-    main { padding:18px !important; }
-  }
+:root {
+  --bg: #F4F2EA; --surface: #FFFFFF; --surface-2: #FBFAF6;
+  --ink: #22312D; --ink-soft: #5C6A64;
+  --primary: #1F6F64; --primary-dark: #123F39; --primary-tint: #E4EFEC;
+  --accent: #D98C4A; --accent-tint: #FBEBD9;
+  --lavender: #8D79A6; --lavender-tint: #EFEAF4;
+  --rose: #C2634F; --rose-tint: #F6E5E0;
+  --line: #E1DCCC; --shadow: 0 1px 2px rgba(34,49,45,0.04), 0 4px 16px rgba(34,49,45,0.06);
+}
+* { box-sizing: border-box; }
+html, body, #root { margin:0; padding:0; height:100%; background:var(--bg); }
+body { font-family:'Manrope',sans-serif; color:var(--ink); }
+button { font-family: inherit; cursor: pointer; }
+input, select, textarea { font-family: inherit; }
+::placeholder { color: var(--ink-soft); opacity: 0.6; }
+.navbtn { display:flex; align-items:center; gap:10px; width:100%; padding:11px 14px; border-radius:10px; border:none; background:transparent; color:var(--ink-soft); font-size:14px; font-weight:600; text-align:left; }
+.navbtn:hover { background: var(--surface-2); color: var(--ink); }
+.navbtn.active { background: var(--primary); color: white; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.field { width:100%; padding:9px 12px; border-radius:9px; border:1px solid var(--line); background:var(--surface-2); font-size:14px; color:var(--ink); }
+.field:focus { outline:2px solid var(--primary); outline-offset:1px; }
+.btn-primary { background:var(--primary); color:white; border:none; padding:9px 16px; border-radius:9px; font-weight:700; font-size:13.5px; display:flex; align-items:center; gap:6px; justify-content:center; }
+.btn-primary:hover { background:var(--primary-dark); }
+.btn-primary:disabled { opacity:0.6; }
+.btn-ghost { background:transparent; border:1px solid var(--line); color:var(--ink-soft); padding:8px 10px; border-radius:9px; }
+.btn-ghost:hover { background: var(--surface-2); color: var(--rose); border-color: var(--rose); }
+.tag { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; letter-spacing:.02em; }
+.waveform span { display:inline-block; width:3px; background:var(--accent); border-radius:2px; margin-right:2px; animation: wv 1.2s ease-in-out infinite; }
+.waveform span:nth-child(1){height:8px;animation-delay:0s}
+.waveform span:nth-child(2){height:16px;animation-delay:.15s}
+.waveform span:nth-child(3){height:11px;animation-delay:.3s}
+.waveform span:nth-child(4){height:18px;animation-delay:.45s}
+.waveform span:nth-child(5){height:7px;animation-delay:.6s}
+@keyframes wv { 0%,100% { transform: scaleY(0.55); opacity:.75; } 50% { transform: scaleY(1); opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .waveform span { animation: none; } }
+@media (max-width: 760px) {
+  .app-shell { flex-direction: column; }
+  .sidebar { width:100% !important; flex-direction:row !important; overflow-x:auto; border-right:none !important; border-bottom:1px solid var(--line); padding:12px !important; }
+  .sidebar nav { flex-direction:row !important; }
+  .sidebar .tip { display:none; }
+  main { padding:18px !important; }
+}
 </style>
 </head>
 <body>
@@ -83,14 +83,38 @@ function calcularEdad(fechaNac) {
   return `${años} año${años!==1?"s":""} y ${meses} mes${meses!==1?"es":""}`;
 }
 
+// ---- Datos del profesional (perfil) y firma automática ----
+function datosProfesional(session) {
+  const meta = (session && session.user && session.user.user_metadata) || {};
+  return { nombre: meta.nombre_profesional || "", matricula: meta.matricula || "" };
+}
+function firmaTexto(session) {
+  const { nombre, matricula } = datosProfesional(session);
+  if (!nombre) return "";
+  return `\n\n—\n${nombre}\nFonoaudiólogo/a${matricula ? " · M.P. " + matricula : ""}`;
+}
+function imprimirTexto(titulo, texto) {
+  const w = window.open("", "_blank");
+  if (!w) { alert("Tu navegador bloqueó la ventana emergente. Permitila para poder imprimir."); return; }
+  const escapado = String(texto).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  w.document.write(
+    `<html><head><title>${titulo}</title><style>
+      body{ font-family:Georgia,'Times New Roman',serif; padding:48px; white-space:pre-wrap; line-height:1.7; color:#22312D; max-width:700px; margin:0 auto; }
+      h1{ font-size:16px; letter-spacing:.04em; color:#5C6A64; text-transform:uppercase; margin-bottom:24px; }
+    </style></head><body><h1>${titulo}</h1>${escapado}</body></html>`
+  );
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 300);
+}
+
 const CATS = { "Articulación":"var(--primary)", "Lenguaje":"var(--accent)", "Deglución":"var(--lavender)" };
 const CAT_TINT = { "Articulación":"var(--primary-tint)", "Lenguaje":"var(--accent-tint)", "Deglución":"var(--lavender-tint)" };
-
 function Icon({ children }) { return <span style={{fontSize:15, lineHeight:1}}>{children}</span>; }
 
 // ---------------- LOGIN ----------------
 function Login({ onLogged }) {
-  const [mode, setMode] = useState("signin"); // signin | signup
+  const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -152,9 +176,8 @@ function Login({ onLogged }) {
 
 // ---------------- APP PRINCIPAL ----------------
 function App() {
-  const [session, setSession] = useState(undefined); // undefined = cargando, null = sin sesión
+  const [session, setSession] = useState(undefined);
   const [tab, setTab] = useState("turnos");
-
   const [turnos, setTurnos] = useState([]);
   const [pacientes, setPacientes] = useState([]);
   const [ejercicios, setEjercicios] = useState([]);
@@ -187,7 +210,6 @@ function App() {
 
   useEffect(() => { if (session) loadAll(); }, [session]);
 
-  // ---- Notificaciones de turnos próximos (mientras la app está abierta) ----
   const [notifOn, setNotifOn] = useState(typeof Notification !== "undefined" && Notification.permission === "granted");
   const avisados = React.useRef(new Set());
   const activarNotificaciones = async () => {
@@ -195,6 +217,7 @@ function App() {
     const perm = await Notification.requestPermission();
     setNotifOn(perm === "granted");
   };
+
   useEffect(() => {
     if (!notifOn) return;
     const check = () => {
@@ -232,6 +255,7 @@ function App() {
     { id: "ejercicios", label: "Ejercicios", icon: "📚" },
     { id: "notas", label: "Notas", icon: "📝" },
     { id: "facturacion", label: "Facturación", icon: "🧾" },
+    { id: "perfil", label: "Mi perfil", icon: "🧑‍⚕️" },
   ];
 
   return (
@@ -273,10 +297,11 @@ function App() {
           <React.Fragment>
             <SecretaryBanner turnos={turnos} facturas={facturas} nombre={session.user.email.split("@")[0]} />
             {tab==="turnos" && <Turnos turnos={turnos} pacientes={pacientes} userId={userId} reload={loadAll} />}
-            {tab==="pacientes" && <Pacientes pacientes={pacientes} userId={userId} reload={loadAll} />}
+            {tab==="pacientes" && <Pacientes pacientes={pacientes} userId={userId} reload={loadAll} session={session} />}
             {tab==="ejercicios" && <Ejercicios ejercicios={ejercicios} userId={userId} reload={loadAll} />}
             {tab==="notas" && <Notas notas={notas} pacientes={pacientes} userId={userId} reload={loadAll} />}
             {tab==="facturacion" && <Facturacion facturas={facturas} pacientes={pacientes} userId={userId} reload={loadAll} />}
+            {tab==="perfil" && <Perfil session={session} />}
           </React.Fragment>
         )}
       </main>
@@ -293,8 +318,8 @@ function saludoHora() {
 
 function inicioSemana() {
   const d = new Date();
-  const day = d.getDay(); // 0=domingo
-  const diff = day === 0 ? -6 : 1 - day; // lunes como inicio
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
   const monday = new Date(d);
   monday.setDate(d.getDate() + diff);
   monday.setHours(0,0,0,0);
@@ -312,7 +337,6 @@ function SecretaryBanner({ turnos, facturas, nombre }) {
   const turnosHoy = turnos.filter(t => t.fecha === hoy).length;
   const pendientes = facturas.filter(f => f.estado === "Pendiente");
   const totalPendiente = pendientes.reduce((s,f) => s + Number(f.monto||0), 0);
-
   return (
     <div className="card" style={{ padding:"18px 22px", marginBottom:22, background:"var(--primary-tint)", border:"none", display:"flex", flexWrap:"wrap", gap:18, alignItems:"center" }}>
       <div style={{ flex:"1 1 240px" }}>
@@ -348,6 +372,7 @@ function Turnos({ turnos, pacientes, userId, reload }) {
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState({});
+
   const add = async () => {
     if (!form.paciente || !form.hora) return;
     await supabase.from("turnos").insert({ ...form, user_id:userId, recordatorio:true });
@@ -360,7 +385,9 @@ function Turnos({ turnos, pacientes, userId, reload }) {
     await supabase.from("turnos").update(editForm).eq("id", editId);
     setEditId(null); reload();
   };
+
   const ordenados = [...turnos].sort((a,b) => (a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+
   return (
     <div>
       <SectionHeader eyebrow="Agenda" title="Turnos y recordatorios" action={<button className="btn-primary" onClick={()=>setOpen(!open)}><Icon>➕</Icon> Nuevo turno</button>} />
@@ -429,7 +456,7 @@ function generarInforme(p) {
   return txt;
 }
 
-function Pacientes({ pacientes, userId, reload }) {
+function Pacientes({ pacientes, userId, reload, session }) {
   const [sel, setSel] = useState(null);
   const [form, setForm] = useState({ nombre:"", fecha_nacimiento:"", motivo:"" });
   const [openNew, setOpenNew] = useState(false);
@@ -460,16 +487,20 @@ function Pacientes({ pacientes, userId, reload }) {
         }
       );
       const data = await res.json();
-      setPlan(data.plan || "No se pudo generar el plan.");
+      const textoPlan = data.plan || "No se pudo generar el plan.";
+      // La firma solo se agrega si el plan se generó bien (no sobre mensajes de error)
+      setPlan(data.plan ? textoPlan + firmaTexto(session) : textoPlan);
     } catch {
       setPlan("Error al conectar con la IA. Intentá de nuevo.");
     } finally {
       setLoadingPlan(false);
     }
   };
+
   const [editando, setEditando] = useState(false);
   const [busqueda, setBusqueda] = useState("");
   const [editForm, setEditForm] = useState({ nombre:"", fecha_nacimiento:"", motivo:"" });
+
   useEffect(() => { if (!sel && pacientes.length) setSel(pacientes[0].id); }, [pacientes]);
   const activo = pacientes.find(p => p.id===sel);
 
@@ -480,6 +511,7 @@ function Pacientes({ pacientes, userId, reload }) {
     setForm({nombre:"",fecha_nacimiento:"",motivo:""}); setOpenNew(false); await reload();
     if (data) setSel(data.id);
   };
+
   const abrirEdicion = () => {
     setEditForm({ nombre:activo.nombre||"", fecha_nacimiento:activo.fecha_nacimiento||"", motivo:activo.motivo||"" });
     setEditando(true);
@@ -528,7 +560,7 @@ function Pacientes({ pacientes, userId, reload }) {
             <input className="field" placeholder="Buscar paciente…" value={busqueda} onChange={e=>setBusqueda(e.target.value)} style={{ fontSize:13 }} />
           </div>
           {pacientes.filter(p => p.nombre.toLowerCase().includes(busqueda.toLowerCase())).map((p,i) => (
-            <button key={p.id} onClick={()=>{setSel(p.id); setInforme(null);}} style={{ display:"block", width:"100%", textAlign:"left", padding:"12px 14px", background: sel===p.id?"var(--primary-tint)":"transparent", border:"none", borderTop: i?"1px solid var(--line)":"none" }}>
+            <button key={p.id} onClick={()=>{setSel(p.id); setInforme(null); setPlan(null);}} style={{ display:"block", width:"100%", textAlign:"left", padding:"12px 14px", background: sel===p.id?"var(--primary-tint)":"transparent", border:"none", borderTop: i?"1px solid var(--line)":"none" }}>
               <div style={{ fontWeight:700, fontSize:13.5, color: sel===p.id?"var(--primary-dark)":"var(--ink)" }}>{p.nombre}</div>
               <div style={{ fontSize:11.5, color:"var(--ink-soft)" }}>{calcularEdad(p.fecha_nacimiento) ? `${calcularEdad(p.fecha_nacimiento)} · ` : ""}{p.motivo}</div>
             </button>
@@ -544,7 +576,7 @@ function Pacientes({ pacientes, userId, reload }) {
                 </div>
                 <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
                   <button className="btn-ghost" onClick={abrirEdicion}><Icon>✏️</Icon> Editar datos</button>
-                  <button className="btn-ghost" onClick={()=>setInforme(generarInforme(activo))}><Icon>📄</Icon> Generar informe mensual</button>
+                  <button className="btn-ghost" onClick={()=>setInforme(generarInforme(activo) + firmaTexto(session))}><Icon>📄</Icon> Generar informe mensual</button>
                   <button className="btn-ghost" onClick={()=>generarPlanObraSocial(activo)} style={{ borderColor:"var(--lavender)", color:"var(--lavender)" }} disabled={loadingPlan}><Icon>🤖</Icon> {loadingPlan ? "Generando..." : "Plan obra social con IA"}</button>
                   <button className="btn-ghost" onClick={borrarPaciente} style={{ color:"var(--rose)", borderColor:"var(--rose)" }}><Icon>🗑</Icon></button>
                 </div>
@@ -562,23 +594,30 @@ function Pacientes({ pacientes, userId, reload }) {
 
               {plan && (
                 <div className="card" style={{ padding:14, margin:"16px 0", background:"var(--lavender-tint)", border:"1px solid var(--lavender)" }}>
-                  <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8, flexWrap:"wrap", gap:8 }}>
                     <div style={{ fontSize:12, fontWeight:700, color:"var(--lavender)" }}>🤖 PLAN DE TRABAJO — OBRA SOCIAL</div>
                     <div style={{ display:"flex", gap:8 }}>
                       <button className="btn-ghost" onClick={()=>{ navigator.clipboard.writeText(plan); setCopiadoPlan(true); setTimeout(()=>setCopiadoPlan(false),2000); }} style={{ fontSize:11.5, padding:"5px 10px" }}>{copiadoPlan ? "¡Copiado!" : "Copiar"}</button>
+                      <button className="btn-ghost" onClick={()=>imprimirTexto("Plan de trabajo · Obra social", plan)} style={{ fontSize:11.5, padding:"5px 10px" }}>Imprimir</button>
                       <button className="btn-ghost" onClick={()=>setPlan(null)} style={{ fontSize:11.5, padding:"5px 10px" }}>Cerrar</button>
                     </div>
                   </div>
+                  {!datosProfesional(session).nombre && (
+                    <div style={{ fontSize:12, color:"var(--rose)", marginBottom:8 }}>
+                      No tenés cargado tu nombre y matrícula todavía — andá a "Mi perfil" para que se agreguen solos a partir de ahora.
+                    </div>
+                  )}
                   <pre style={{ whiteSpace:"pre-wrap", fontFamily:"inherit", fontSize:13, margin:0, lineHeight:1.6 }}>{plan}</pre>
                 </div>
               )}
 
               {informe && (
                 <div className="card" style={{ padding:14, margin:"16px 0", background:"var(--surface-2)" }}>
-                  <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8 }}>
+                  <div style={{ display:"flex", justifyContent:"space-between", marginBottom:8, flexWrap:"wrap", gap:8 }}>
                     <div style={{ fontSize:12, fontWeight:700, color:"var(--primary-dark)" }}>INFORME GENERADO</div>
                     <div style={{ display:"flex", gap:8 }}>
                       <button className="btn-ghost" onClick={copiarInforme} style={{ fontSize:11.5, padding:"5px 10px" }}>{copiado ? "¡Copiado!" : "Copiar"}</button>
+                      <button className="btn-ghost" onClick={()=>imprimirTexto("Informe mensual", informe)} style={{ fontSize:11.5, padding:"5px 10px" }}>Imprimir</button>
                       <button className="btn-ghost" onClick={()=>setInforme(null)} style={{ fontSize:11.5, padding:"5px 10px" }}>Cerrar</button>
                     </div>
                   </div>
@@ -645,6 +684,7 @@ function Ejercicios({ ejercicios, userId, reload }) {
   const [form, setForm] = useState({ nombre:"", categoria:"Articulación", dificultad:"Básico" });
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState({});
+
   const add = async () => {
     if (!form.nombre) return;
     await supabase.from("ejercicios").insert({ ...form, user_id:userId });
@@ -653,7 +693,9 @@ function Ejercicios({ ejercicios, userId, reload }) {
   const del = async (id) => { await supabase.from("ejercicios").delete().eq("id", id); reload(); };
   const abrirEdicion = (e) => { setEditId(e.id); setEditForm({ nombre:e.nombre, categoria:e.categoria, dificultad:e.dificultad }); };
   const guardarEdicion = async () => { await supabase.from("ejercicios").update(editForm).eq("id", editId); setEditId(null); reload(); };
+
   const filtrados = ejercicios.filter(e => (filtro==="Todas" || e.categoria===filtro) && e.nombre.toLowerCase().includes(q.toLowerCase()));
+
   return (
     <div>
       <SectionHeader eyebrow="Recursos clínicos" title="Banco de ejercicios" action={<button className="btn-primary" onClick={()=>setOpen(!open)}><Icon>➕</Icon> Nuevo ejercicio</button>} />
@@ -708,6 +750,7 @@ function Notas({ notas, pacientes, userId, reload }) {
   const [form, setForm] = useState(blank);
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState(blank);
+
   const add = async () => {
     if (!form.paciente) return;
     await supabase.from("notas").insert({ ...form, user_id:userId });
@@ -716,6 +759,7 @@ function Notas({ notas, pacientes, userId, reload }) {
   const del = async (id) => { await supabase.from("notas").delete().eq("id", id); reload(); };
   const abrirEdicion = (n) => { setEditId(n.id); setEditForm({ paciente:n.paciente, fecha:n.fecha, objetivo:n.objetivo||"", actividades:n.actividades||"", observaciones:n.observaciones||"", proxima:n.proxima||"" }); };
   const guardarEdicion = async () => { await supabase.from("notas").update(editForm).eq("id", editId); setEditId(null); reload(); };
+
   return (
     <div>
       <SectionHeader eyebrow="Registro clínico" title="Notas de sesión" action={<button className="btn-primary" onClick={()=>setOpen(!open)}><Icon>➕</Icon> Nueva nota</button>} />
@@ -775,6 +819,7 @@ function Facturacion({ facturas, pacientes, userId, reload }) {
   const [form, setForm] = useState({ paciente:"", monto:"", fecha:todayISO() });
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState({});
+
   const add = async () => {
     if (!form.paciente || !form.monto) return;
     await supabase.from("facturas").insert({ ...form, user_id:userId, estado:"Pendiente" });
@@ -784,7 +829,9 @@ function Facturacion({ facturas, pacientes, userId, reload }) {
   const del = async (id) => { await supabase.from("facturas").delete().eq("id", id); reload(); };
   const abrirEdicion = (f) => { setEditId(f.id); setEditForm({ paciente:f.paciente, monto:String(f.monto), fecha:f.fecha }); };
   const guardarEdicion = async () => { await supabase.from("facturas").update(editForm).eq("id", editId); setEditId(null); reload(); };
+
   const total = facturas.filter(f => f.estado==="Pendiente").reduce((s,f) => s+Number(f.monto||0), 0);
+
   return (
     <div>
       <SectionHeader eyebrow="Cobros" title="Facturación y recibos" action={<button className="btn-primary" onClick={()=>setOpen(!open)}><Icon>➕</Icon> Nuevo recibo</button>} />
@@ -819,6 +866,43 @@ function Facturacion({ facturas, pacientes, userId, reload }) {
             <button className="btn-ghost" style={{ padding:5 }} onClick={()=>del(f.id)}><Icon>🗑</Icon></button>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Mi perfil ----------------
+function Perfil({ session }) {
+  const meta = session.user.user_metadata || {};
+  const [nombre, setNombre] = useState(meta.nombre_profesional || "");
+  const [matricula, setMatricula] = useState(meta.matricula || "");
+  const [guardando, setGuardando] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  const guardar = async () => {
+    setGuardando(true); setMsg("");
+    const { error } = await supabase.auth.updateUser({ data: { nombre_profesional: nombre, matricula } });
+    setGuardando(false);
+    setMsg(error ? "Ocurrió un error al guardar, probá de nuevo." : "¡Guardado! De ahora en más se va a agregar solo al final de cada plan e informe.");
+  };
+
+  return (
+    <div>
+      <SectionHeader eyebrow="Configuración" title="Mi perfil profesional" />
+      <div className="card" style={{ padding:22, maxWidth:420 }}>
+        <div style={{ fontSize:13, color:"var(--ink-soft)", marginBottom:18, lineHeight:1.5 }}>
+          Estos datos se agregan automáticamente como firma al final de cada plan de obra social e informe mensual que generes.
+        </div>
+        <div style={{ marginBottom:14 }}>
+          <label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Nombre y apellido</label>
+          <input className="field" value={nombre} onChange={e=>setNombre(e.target.value)} placeholder="Lic. Nombre Apellido" />
+        </div>
+        <div style={{ marginBottom:18 }}>
+          <label style={{ fontSize:12, fontWeight:700, color:"var(--ink-soft)" }}>Matrícula profesional</label>
+          <input className="field" value={matricula} onChange={e=>setMatricula(e.target.value)} placeholder="M.P. 1234" />
+        </div>
+        <button className="btn-primary" onClick={guardar} disabled={guardando || !nombre}>{guardando ? "Guardando…" : "Guardar"}</button>
+        {msg && <div style={{ fontSize:12.5, color:"var(--primary-dark)", marginTop:14, lineHeight:1.4 }}>{msg}</div>}
       </div>
     </div>
   );
